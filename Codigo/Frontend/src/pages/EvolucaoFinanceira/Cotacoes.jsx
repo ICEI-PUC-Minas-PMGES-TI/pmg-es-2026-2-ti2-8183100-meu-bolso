@@ -1,19 +1,57 @@
-import { useState, useEffect } from "react";
-import { ArrowUp, ArrowDown } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowUp, ArrowDown, Settings2 } from "lucide-react";
 
 import styles from "./Cotacoes.module.css";
-import { obterCotacoes } from "../../service/cotacoesService";
+import {
+  obterCotacoes,
+  MOEDAS_DISPONIVEIS,
+  MOEDAS_PADRAO,
+} from "../../service/cotacoesService";
 
 // ============================================================
 // COTAÇÕES (bloco lateral do Dashboard, abaixo de "Meus cartões")
 // ------------------------------------------------------------
-// Mostra Dólar, Euro e Libra em reais, com a variação do dia.
+// Mostra até 3 moedas em reais, com a variação do dia. A escolha das
+// moedas fica no localStorage e pode ser trocada pelo botão de ajustes.
 // Os dados vêm da AwesomeAPI via service/cotacoesService.
-// Carregamento e erro ficam contidos neste quadro.
 // ============================================================
 
+const CHAVE_STORAGE = "meubolso.cotacoes";
+const MAX_MOEDAS = 3;
+const CODIGOS_VALIDOS = new Set(MOEDAS_DISPONIVEIS.map((m) => m.codigo));
+
+// Lê a escolha salva; valor ausente/inválido cai no padrão.
+function lerEscolha() {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_STORAGE));
+    if (Array.isArray(bruto)) {
+      const validos = bruto.filter((c) => CODIGOS_VALIDOS.has(c)).slice(0, MAX_MOEDAS);
+      if (validos.length > 0) return validos;
+    }
+  } catch {
+    // Ignora JSON corrompido / storage indisponível.
+  }
+  return MOEDAS_PADRAO;
+}
+
+function salvarEscolha(codigos) {
+  try {
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(codigos));
+  } catch {
+    // Ignora falhas de escrita (modo privado, cota...).
+  }
+}
+
 function formatarBRL(valor) {
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  // Moedas que valem menos de R$ 1 (ex.: Iene, Peso) precisam de mais casas
+  // para não exibir "R$ 0,00".
+  const casas = Math.abs(valor) < 1 ? 4 : 2;
+  return valor.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
 }
 
 // Variação com 2 casas e vírgula, sempre com sinal (ex.: +0,35% / -1,20%).
@@ -27,32 +65,125 @@ function formatarVariacao(valor) {
 }
 
 function Cotacoes() {
+  const [escolha, setEscolha] = useState(lerEscolha);
   const [cotacoes, setCotacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
 
+  // Modo de edição (lista de checkboxes) e seleção em rascunho.
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState(escolha);
+
+  // Descarta respostas antigas: só a busca mais recente pode gravar o estado.
+  const buscaRef = useRef(0);
+
   useEffect(() => {
+    const id = ++buscaRef.current;
     let ativo = true;
+    setCarregando(true);
+    setErro(false);
     (async () => {
       try {
-        const dados = await obterCotacoes();
-        if (ativo) setCotacoes(dados);
+        const dados = await obterCotacoes(escolha);
+        if (ativo && id === buscaRef.current) setCotacoes(dados);
       } catch {
-        if (ativo) setErro(true);
+        if (ativo && id === buscaRef.current) setErro(true);
       } finally {
-        if (ativo) setCarregando(false);
+        if (ativo && id === buscaRef.current) setCarregando(false);
       }
     })();
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [escolha]);
+
+  function abrirEdicao() {
+    setRascunho(escolha);
+    setEditando(true);
+  }
+
+  function alternar(codigo) {
+    setRascunho((atual) =>
+      atual.includes(codigo)
+        ? atual.filter((c) => c !== codigo)
+        : atual.length < MAX_MOEDAS
+        ? [...atual, codigo]
+        : atual,
+    );
+  }
+
+  function salvar() {
+    if (rascunho.length === 0) return;
+    // Grava na ordem do catálogo (a saída já vem nessa ordem).
+    const ordenada = MOEDAS_DISPONIVEIS.map((m) => m.codigo).filter((c) =>
+      rascunho.includes(c),
+    );
+    salvarEscolha(ordenada);
+    setEscolha(ordenada);
+    setEditando(false);
+  }
 
   return (
     <section className={`card ${styles.bloco}`} aria-labelledby="cotacoes-titulo">
-      <h3 id="cotacoes-titulo">Cotações</h3>
+      <div className={styles.cabecalho}>
+        <h3 id="cotacoes-titulo">Cotações</h3>
+        <button
+          type="button"
+          className={styles.botaoAjustes}
+          onClick={abrirEdicao}
+          aria-label="Escolher moedas"
+        >
+          <Settings2 size={18} aria-hidden="true" />
+        </button>
+      </div>
 
-      {carregando ? (
+      {editando ? (
+        <div className={styles.editor}>
+          <p className={styles.contador}>
+            {rascunho.length} de {MAX_MOEDAS} selecionadas
+          </p>
+          <div className={styles.grade}>
+            {MOEDAS_DISPONIVEIS.map(({ codigo, nome }) => {
+              const marcada = rascunho.includes(codigo);
+              const bloqueada = !marcada && rascunho.length >= MAX_MOEDAS;
+              return (
+                <label
+                  key={codigo}
+                  className={`${styles.opcao} ${bloqueada ? styles.opcaoBloqueada : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={marcada}
+                    disabled={bloqueada}
+                    onChange={() => alternar(codigo)}
+                  />
+                  <span className={styles.opcaoTexto}>
+                    <span className={styles.nome}>{nome}</span>
+                    <span className={styles.codigo}>{codigo}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <div className={styles.acoes}>
+            <button
+              type="button"
+              className="btn btn-secundario"
+              onClick={() => setEditando(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primario"
+              onClick={salvar}
+              disabled={rascunho.length === 0}
+            >
+              Salvar
+            </button>
+          </div>
+        </div>
+      ) : carregando ? (
         <div className={styles.estado}>
           <p className="texto-secundario">Carregando cotações...</p>
         </div>

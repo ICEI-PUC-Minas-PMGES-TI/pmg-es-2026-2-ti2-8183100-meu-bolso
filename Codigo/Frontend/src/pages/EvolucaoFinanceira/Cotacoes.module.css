@@ -86,3 +86,88 @@
 .neutro {
   color: var(--cor-texto-secundario);
 }
+
+/* ========================================
+   CABEÇALHO (título + botão de ajustes)
+======================================== */
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.botaoAjustes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-pequeno);
+  background: transparent;
+  color: var(--cor-texto-secundario);
+  cursor: pointer;
+  transition: color var(--transicao-rapida), background-color var(--transicao-rapida);
+}
+
+.botaoAjustes:hover {
+  color: var(--verde-escuro);
+  background-color: var(--cor-superficie-suave);
+}
+
+/* ========================================
+   EDITOR DE MOEDAS
+======================================== */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+
+.contador {
+  margin: 0;
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-secundario);
+}
+
+/* Duas colunas de moedas. */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco-2);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--borda-padrao);
+  border-radius: var(--radius-pequeno);
+  cursor: pointer;
+}
+
+.opcaoBloqueada {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opcaoTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.opcaoTexto .nome {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
