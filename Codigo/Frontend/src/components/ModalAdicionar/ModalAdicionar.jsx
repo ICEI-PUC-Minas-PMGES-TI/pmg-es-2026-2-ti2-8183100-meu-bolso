@@ -186,6 +186,12 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
     if (!form.bandeira) e.bandeira = "Selecione a bandeira.";
     if (!/^\d{4}$/.test(form.ultimosDigitos))
       e.ultimosDigitos = "Informe os 4 últimos dígitos.";
+    // Limite obrigatório no crédito: precisa ser um número maior que zero.
+    if (form.subtipo === "credito") {
+      const limite = converterValor(form.limite);
+      if (limite == null || limite <= 0)
+        e.limite = "Informe um limite maior que zero";
+    }
     return e;
   }
 
@@ -423,8 +429,8 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
 
           {/* Limite: apenas para crédito */}
           {form.subtipo === "credito" && (
-            <div className={styles.campo}>
-              <label htmlFor="limite">Limite (opcional)</label>
+            <div className={cls("limite")}>
+              <label htmlFor="limite">Limite</label>
               <input
                 id="limite"
                 type="text"
@@ -433,6 +439,9 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
                 value={form.limite}
                 onChange={(e) => atualizar("limite", e.target.value)}
               />
+              {erros.limite && (
+                <span className={styles.mensagemErro}>{erros.limite}</span>
+              )}
             </div>
           )}
 

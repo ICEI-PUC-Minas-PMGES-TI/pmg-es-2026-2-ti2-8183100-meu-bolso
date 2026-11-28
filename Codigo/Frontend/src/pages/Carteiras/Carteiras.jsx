@@ -19,6 +19,7 @@ import { formatarBRL } from "./carteirasMock";
 
 import { BANCOS, bancoDe, chaveDoBanco, FUNDO_LOGO } from "../../data/bancos";
 import { posicaoEfetiva, ORDEM_POSICAO } from "../../data/posicaoContas";
+import { faturaAtualCartao, totalFaturasCartoes } from "../../data/faturaCartao";
 import {
   normalizarDinheiro,
   saldoDaContagem,
@@ -115,9 +116,7 @@ function Carteiras() {
   // Resumo recalculado a partir do estado atual.
   const saldoContas = contas.reduce((acc, c) => acc + (c.saldo || 0), 0); 
 
-  const faturasCartoes = cartoes
-    .filter((c) => c.subtipo === "credito")
-    .reduce((acc, c) => acc + (c.faturaAtual || 0), 0);
+  const faturasCartoes = totalFaturasCartoes(cartoes);
 
   // Contas em destaque (principal, secundária, terciária) pela posição efetiva:
   // posições livres são preenchidas pelas contas sem posição salva.
@@ -558,7 +557,7 @@ function Secao({ titulo, icone: Icone, vazio, children, className = "", acao = n
 function ItemCarteira({ item, selecionado, onSelecionar, semRodape = false }) {
   const valorRodape =
     item.subtipo === "credito"
-      ? `Fatura ${formatarBRL(item.faturaAtual)}`
+      ? `Fatura ${formatarBRL(faturaAtualCartao(item))}`
       : item.saldo != null
       ? formatarBRL(item.saldo)
       : "";
