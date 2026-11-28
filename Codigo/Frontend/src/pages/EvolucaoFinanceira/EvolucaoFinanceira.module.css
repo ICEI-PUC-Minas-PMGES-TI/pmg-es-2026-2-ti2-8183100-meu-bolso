@@ -55,13 +55,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 16px;
-  /* stretch: as duas colunas ganham a mesma altura, então o quadro de
-     "Meus cartões" acompanha a altura do quadro do gráfico. */
-  align-items: stretch;
+  /* start: cada coluna fica com a altura do próprio conteúdo. O gráfico
+     volta à altura natural, sem esticar. */
+  align-items: start;
 }
 
 .coluna {
   min-width: 0;
+  /* Coluna da direita: empilha o quadro do gráfico e o de "Meus cartões"
+     (prop `abaixo`) com 16px entre eles. A coluna da esquerda só tem as
+     cotações. */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 /* Na coluna de 2/3, o card do gráfico ocupa a largura disponível

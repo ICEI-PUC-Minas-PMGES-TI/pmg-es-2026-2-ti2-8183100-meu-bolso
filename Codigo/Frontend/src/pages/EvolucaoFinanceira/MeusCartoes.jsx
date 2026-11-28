@@ -5,20 +5,61 @@ import { ChevronRight } from "lucide-react";
 import styles from "./MeusCartoes.module.css";
 import { obterCarteiras } from "../../service/Api";
 import { posicaoEfetiva, ORDEM_POSICAO } from "../../data/posicaoContas";
-import CartaoVisual from "../../components/CartaoVisual/CartaoVisual";
+import { faturaAtualCartao } from "../../data/faturaCartao";
+import { formatarReal } from "./formatacao";
+import {
+  bancoDe,
+  chaveDoBanco,
+  fundoCartao,
+  filtroLogo,
+  LOGO_ICONE,
+} from "../../data/bancos";
 
 // ============================================================
 // MEUS CARTÕES (bloco lateral do Dashboard)
 // ------------------------------------------------------------
-// Mostra, em pilha, só os cartões classificados (principal,
-// secundaria, terciaria) — o mesmo critério da página Carteiras.
-// Reusa o CartaoVisual, então o visual é idêntico ao de Carteiras.
-// O principal fica na frente e inteiro; os de trás surgem 40px do
-// topo cada.
+// Lista os cartões classificados (principal, secundaria, terciaria) —
+// o mesmo critério da página Carteiras —, uma linha por cartão, só com
+// a logo do banco e o nome. A logo (origem, cor e nome) vem de data/bancos,
+// a mesma usada pelo cartão visual de Carteiras.
 // ============================================================
+
+// Resolve a logo do banco do cartão, igual ao CarteiraVisual/Cartao:
+//  1) chave salva no cartão; 2) cartões antigos sem banco deduzem do apelido.
+function logoDoCartao(cartao) {
+  const chaveSalva = cartao.banco ? chaveDoBanco(cartao.banco) : null;
+  const chave = chaveSalva ?? (cartao.banco ? null : chaveDoBanco(cartao.apelido));
+  const banco = bancoDe(chave);
+  const reconhecido = chave != null;
+  const ehIcone = reconhecido && LOGO_ICONE.has(chave);
+
+  const estiloImg = !reconhecido
+    ? undefined
+    : ehIcone
+    ? { borderRadius: "6px", boxShadow: "0 0 0 2px rgba(255,255,255,.9)" }
+    : { filter: filtroLogo(banco.cor) };
+
+  return { banco, cor: banco.cor, fundo: fundoCartao(banco.cor), estiloImg };
+}
+
+/** Número finito e positivo? (usado para validar fatura e limite). */
+function numeroValido(n) {
+  return typeof n === "number" && Number.isFinite(n) && n > 0;
+}
+
+// Rótulo do tipo do cartão. Subtipo ausente/desconhecido -> sem rótulo.
+const ROTULO_SUBTIPO = { credito: "Crédito", debito: "Débito" };
+
+function aoErrarLogo(e) {
+  if (!e.currentTarget.dataset.fallback) {
+    e.currentTarget.dataset.fallback = "1";
+    e.currentTarget.src = "/bancos/padrao.png";
+  }
+}
 
 function MeusCartoes() {
   const [cartoes, setCartoes] = useState([]);
+  const [contas, setContas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
 
@@ -27,7 +68,10 @@ function MeusCartoes() {
     (async () => {
       try {
         const dados = await obterCarteiras();
-        if (ativo) setCartoes(dados?.cartoes ?? []);
+        if (ativo) {
+          setCartoes(dados?.cartoes ?? []);
+          setContas(dados?.contas ?? []);
+        }
       } catch {
         if (ativo) setErro(true);
       } finally {
@@ -73,19 +117,106 @@ function MeusCartoes() {
           </Link>
         </div>
       ) : (
-        <div className={styles.centro}>
-          <div className={styles.pilha}>
-            {destaque.map((cartao, i) => (
-              <div
-                key={cartao.id}
-                className={styles.camada}
-                style={{ marginTop: `${i * 40}px`, zIndex: i + 1 }}
-              >
-                <CartaoVisual cartao={cartao} />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ul className={styles.lista}>
+          {destaque.map((cartao) => {
+            const { banco, cor, fundo, estiloImg } = logoDoCartao(cartao);
+            const credito = cartao.subtipo === "credito";
+
+            // Débito: conta associada (pelo contaId) já carregada por
+            // obterCarteiras(). O saldo mostrado é o mesmo de Carteiras
+            // (conta.saldo). Sem conta vinculada/encontrada: não mostra nada.
+            const contaVinculada =
+              cartao.subtipo === "debito" && cartao.contaId
+                ? contas.find((c) => c.id === cartao.contaId) || null
+                : null;
+
+            // Fatura ausente/ inválida vale 0; limite só conta se válido (>0).
+            const faturaBruta = faturaAtualCartao(cartao);
+            const fatura = numeroValido(faturaBruta) ? faturaBruta : 0;
+            const limite = cartao.limite;
+            const temLimite = credito && numeroValido(limite);
+
+            // Porcentagem sem casas decimais; barra limitada a 100% de largura.
+            const pct = temLimite ? Math.round((fatura / limite) * 100) : 0;
+            const estourou = temLimite && pct > 100;
+            const larguraBarra = Math.min(pct, 100);
+
+            return (
+              <li key={cartao.id} className={styles.linha}>
+                <div className={styles.topo}>
+                  <span className={styles.marca}>
+                    <span className={styles.logoBox} style={{ background: fundo }}>
+                      <img
+                        src={banco.logo}
+                        alt={banco.nome}
+                        className={styles.logo}
+                        style={estiloImg}
+                        onError={aoErrarLogo}
+                      />
+                    </span>
+                    {ROTULO_SUBTIPO[cartao.subtipo] && (
+                      <span className={styles.tipo}>
+                        {ROTULO_SUBTIPO[cartao.subtipo]}
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.nome}>{cartao.apelido}</span>
+                  {credito && (
+                    <span className={styles.fatura}>
+                      <strong className={styles.faturaValor}>
+                        {formatarReal(fatura)}
+                      </strong>
+                      <span className={styles.faturaRotulo}>Fatura atual</span>
+                    </span>
+                  )}
+                  {contaVinculada && (
+                    <span className={styles.fatura}>
+                      <strong
+                        className={styles.faturaValor}
+                        style={
+                          (contaVinculada.saldo ?? 0) < 0
+                            ? { color: "var(--erro)" }
+                            : undefined
+                        }
+                      >
+                        {formatarReal(contaVinculada.saldo ?? 0)}
+                      </strong>
+                      <span className={styles.faturaRotulo}>
+                        Saldo · {contaVinculada.apelido}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                {temLimite && (
+                  <div className={styles.limite}>
+                    <div className={styles.limiteTopo}>
+                      <span className={styles.limiteRotulo}>Limite utilizado</span>
+                      <span className={styles.limiteValor}>
+                        {pct}% · {formatarReal(limite)}
+                      </span>
+                    </div>
+                    <div
+                      className={styles.barra}
+                      role="progressbar"
+                      aria-valuenow={pct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <span
+                        className={styles.barraPreenchida}
+                        style={{
+                          width: `${larguraBarra}%`,
+                          background: estourou ? "var(--erro)" : cor,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

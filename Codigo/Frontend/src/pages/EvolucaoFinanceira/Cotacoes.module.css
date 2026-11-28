@@ -1,0 +1,88 @@
+/* ========================================
+   COTAÇÕES (quadro lateral do Dashboard)
+   O fundo/borda/raio/sombra vêm da classe global .card (mesmo quadro
+   de "Meus cartões"). Aqui cuidamos só da estrutura interna.
+======================================== */
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-4);
+}
+
+.bloco h3 {
+  margin: 0;
+}
+
+/* Estado (carregando/erro): centralizado, sem borda interna. */
+.estado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--espaco-4) 0;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: var(--borda-padrao);
+}
+
+.linha:last-child {
+  border-bottom: none;
+}
+
+.moeda {
+  display: flex;
+  flex-direction: column;
+}
+
+.nome {
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+}
+
+.codigo {
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+}
+
+.valores {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.valor {
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+}
+
+.variacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+}
+
+.alta {
+  color: var(--sucesso);
+}
+
+.baixa {
+  color: var(--erro);
+}
+
+.neutro {
+  color: var(--cor-texto-secundario);
+}

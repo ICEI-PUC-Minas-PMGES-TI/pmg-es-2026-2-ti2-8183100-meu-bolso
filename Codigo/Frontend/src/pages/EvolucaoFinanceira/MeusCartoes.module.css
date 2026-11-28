@@ -8,9 +8,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--espaco-4);
-  /* Ocupa a altura da coluna (o grid usa align-items: stretch), para o
-     quadro acompanhar a altura do quadro do gráfico em telas largas. */
-  height: 100%;
+  /* Altura do próprio conteúdo: quem estica para acompanhar o gráfico é o
+     quadro do gráfico (ver EvolucaoFinanceira.module.css), não este. */
 }
 
 .cabecalho {
@@ -32,13 +31,135 @@
   color: var(--verde-escuro);
 }
 
-/* Área abaixo do cabeçalho: ocupa o espaço restante e centraliza a
-   pilha na horizontal e na vertical. */
-.centro {
-  flex: 1;
+/* Lista vertical: uma linha por cartão (só logo + nome), 8px entre linhas. */
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linha {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: var(--borda-padrao);
+  background-color: var(--cor-superficie-suave);
+}
+
+/* Topo da linha: logo + nome à esquerda, fatura à direita. */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Logo + tipo do cartão, empilhados e centralizados (largura da logo). */
+.marca {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Tipo do cartão (Crédito/Débito) abaixo da logo. */
+.tipo {
+  font-size: 11px;
+  color: var(--cor-texto-secundario);
+}
+
+/* Caixa fixa da logo (igual ao cartão visual: padroniza o recorte do PNG). */
+.logoBox {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.logo {
+  max-width: 70%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
+.nome {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fatura atual (direita do topo): valor em destaque + rótulo pequeno. */
+.fatura {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.faturaValor {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+}
+
+.faturaRotulo {
+  max-width: 140px;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bloco do limite: divisória acima, textos e barra de progresso. */
+.limite {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: var(--borda-padrao);
+}
+
+.limiteTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.limiteRotulo {
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-secundario);
+}
+
+.limiteValor {
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+  white-space: nowrap;
+}
+
+.barra {
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--cor-borda);
+  overflow: hidden;
+}
+
+.barraPreenchida {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
 }
 
 /* Estados (vazio/carregando/erro): centralizados no mesmo quadro,
@@ -53,16 +174,3 @@
   text-align: center;
 }
 
-/* Pilha: todos os cartões ocupam a mesma célula do grid (1/1) e cada
-   um é deslocado 40px para baixo via margin-top. Como têm a mesma
-   altura, o último (frente) define a altura total da pilha.
-   max-width acompanha o cartão (340px) e centraliza na coluna. */
-.pilha {
-  display: grid;
-  width: 100%;
-  max-width: 340px;
-}
-
-.camada {
-  grid-area: 1 / 1;
-}

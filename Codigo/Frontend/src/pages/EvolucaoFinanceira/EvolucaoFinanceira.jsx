@@ -38,7 +38,7 @@ import { mesAtualChave, mudarMes } from "../../utils/Gastosutils";
 // título é um <h2> dentro de uma <section>.
 // ============================================================
 
-function EvolucaoFinanceira({ mostrarResumo = false, lateral = null }) {
+function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = null }) {
   const [transacoes, setTransacoes] = useState([]);
   const [aportes, setAportes] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -248,7 +248,10 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null }) {
       {lateral && !carregando && !erro ? (
         <div className={styles.corpo}>
           <div className={styles.coluna}>{lateral}</div>
-          <div className={styles.coluna}>{renderConteudo()}</div>
+          <div className={styles.coluna}>
+            {renderConteudo()}
+            {abaixo}
+          </div>
         </div>
       ) : (
         renderConteudo()

@@ -3,6 +3,7 @@ import { obterUsuario } from "../../service/Api";
 import { saudacaoAgora } from "./saudacao";
 import EvolucaoFinanceira from "../EvolucaoFinanceira/EvolucaoFinanceira";
 import MeusCartoes from "../EvolucaoFinanceira/MeusCartoes";
+import Cotacoes from "../EvolucaoFinanceira/Cotacoes";
 import AlertaReserva from "../../components/ReservaEmergencia/AlertaReserva";
 
 function Dashboard() {
@@ -22,7 +23,11 @@ function Dashboard() {
       <AlertaReserva />
 
       {/* Evolução financeira (gráficos de gastos x renda, saldo e investimentos) */}
-      <EvolucaoFinanceira mostrarResumo lateral={<MeusCartoes />} />
+      <EvolucaoFinanceira
+        mostrarResumo
+        lateral={<Cotacoes />}
+        abaixo={<MeusCartoes />}
+      />
     </div>
   );
 }
