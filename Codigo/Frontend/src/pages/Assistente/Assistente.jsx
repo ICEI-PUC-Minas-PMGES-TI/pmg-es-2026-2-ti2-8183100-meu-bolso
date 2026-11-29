@@ -314,8 +314,10 @@ function Assistente() {
           <ChatIA onEstadoChange={setEstadoChat} />
         </div>
       ) : carregando ? (
-        <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">Carregando as perguntas...</p>
+        <div className={styles.gradePerguntas} aria-busy="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="card skeleton" style={{ height: 96 }} />
+          ))}
         </div>
       ) : erro ? (
         <div className={`card ${styles.estado}`} role="alert">

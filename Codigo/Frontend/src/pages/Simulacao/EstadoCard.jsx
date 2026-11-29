@@ -16,8 +16,13 @@ function EstadoCard({ erro }) {
   }
 
   return (
-    <div className={`card ${styles.estado}`}>
-      <p className="texto-secundario">Carregando seus dados...</p>
+    <div className={`grid grid-2 ${styles.conteudo}`} aria-busy="true">
+      <div className="card skeleton" style={{ height: 420 }} />
+      <div className={styles.resultado}>
+        <div className="card skeleton" style={{ height: 150 }} />
+        <div className="card skeleton" style={{ height: 120 }} />
+        <div className="card skeleton" style={{ height: 180 }} />
+      </div>
     </div>
   );
 }

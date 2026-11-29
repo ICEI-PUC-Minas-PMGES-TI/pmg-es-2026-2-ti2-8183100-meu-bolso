@@ -184,9 +184,7 @@ function Cotacoes() {
           </div>
         </div>
       ) : carregando ? (
-        <div className={styles.estado}>
-          <p className="texto-secundario">Carregando cotações...</p>
-        </div>
+        <div className="skeleton" style={{ height: 120 }} aria-busy="true" />
       ) : erro ? (
         <div className={styles.estado} role="alert">
           <p className="texto-secundario">Cotações indisponíveis no momento</p>

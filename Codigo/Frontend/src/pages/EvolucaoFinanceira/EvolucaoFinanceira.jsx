@@ -211,9 +211,11 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   function renderConteudo() {
     if (carregando) {
       return (
-        <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">Carregando sua evolução...</p>
-        </div>
+        <div
+          className={`card ${styles.card} skeleton`}
+          style={{ height: 320 }}
+          aria-busy="true"
+        />
       );
     }
 
@@ -283,13 +285,24 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
 
   return (
     <section className={styles.evolucao} aria-label="Evolução financeira">
-      {mostrarResumo && !carregando && !erro && (
-        <CardsResumo resumo={resumo} />
+      {/* Resumo: cards skeleton enquanto carrega (sem colapsar o layout). */}
+      {mostrarResumo && !erro && (
+        carregando ? (
+          <div className="grid grid-3" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="card skeleton" style={{ height: 96 }} />
+            ))}
+          </div>
+        ) : (
+          <CardsResumo resumo={resumo} />
+        )
       )}
 
-      {/* Com `lateral` e já carregado: duas colunas (cartões | evolução).
-          Carregando/erro e o caso sem `lateral` ficam em largura total. */}
-      {lateral && !carregando && !erro ? (
+      {/* Com `lateral`: duas colunas (lateral | evolução) — mantidas também
+          durante o carregamento, para que cada bloco mostre o próprio
+          skeleton em vez de sumir. O caso sem `lateral` fica em largura total.
+          O estado de erro ignora as colunas e mostra a mensagem. */}
+      {lateral && !erro ? (
         <div className={styles.corpo}>
           <div className={styles.coluna}>{lateral}</div>
           <div className={styles.coluna}>
