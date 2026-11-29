@@ -281,8 +281,12 @@ function Carteiras() {
 
   if (!carregado) {
     return (
-      <div className={styles.carteiras}>
-        <p className="texto-secundario">Carregando carteira...</p>
+      <div className={styles.carteiras} aria-busy="true">
+        <div className="card skeleton" style={{ height: 120 }} />
+        <div className="grid grid-2" style={{ marginTop: 24 }}>
+          <div className="card skeleton" style={{ height: 320 }} />
+          <div className="card skeleton" style={{ height: 320 }} />
+        </div>
       </div>
     );
   }

@@ -366,9 +366,7 @@ function ArvoreMeta() {
           </div>
         </div>
       ) : carregando ? (
-        <div className={styles.estado}>
-          <p className="texto-secundario">Carregando árvore...</p>
-        </div>
+        <div className="skeleton" style={{ height: 160 }} aria-busy="true" />
       ) : erro ? (
         <div className={styles.estado} role="alert">
           <p className="texto-secundario">Não foi possível carregar a meta.</p>

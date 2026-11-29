@@ -563,6 +563,38 @@
     }
 
     /* ========================================
+    SKELETON DE CARREGAMENTO
+    Bloco cinza com pulso, reutilizável em qualquer página enquanto
+    os dados carregam. Combine .skeleton com width/height ou use
+    como classe de um .card existente.
+    ======================================== */
+
+    .skeleton {
+    background-color: var(--cor-superficie-realce);
+    border-color: transparent;
+    box-shadow: none;
+    border-radius: var(--radius-pequeno);
+    animation: skeleton-pulso 1.2s ease-in-out infinite;
+    }
+
+    /* Lista de linhas falsas (ex.: tabelas, listas de itens) */
+    .skeleton-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-3);
+    }
+
+    .skeleton-linha {
+    height: 44px;
+    }
+
+    @keyframes skeleton-pulso {
+    50% {
+        opacity: 0.55;
+    }
+    }
+
+    /* ========================================
     10. RESPONSIVIDADE
     ======================================== */
 
@@ -620,5 +652,9 @@
     .btn,
     .form-input {
         transition: none;
+    }
+
+    .skeleton {
+        animation: none;
     }
     }

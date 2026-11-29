@@ -519,8 +519,14 @@ function Metas() {
         </div>
 
         {carregando ? (
-          <div className={`card ${styles.vazio}`}>
-            <p className="texto-secundario">Carregando suas metas...</p>
+          <div className={`grid grid-2 ${styles.gridMetas}`} aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="card skeleton"
+                style={{ minHeight: 180 }}
+              />
+            ))}
           </div>
         ) : erroCarregar ? (
           <div className={`card ${styles.vazio}`}>
