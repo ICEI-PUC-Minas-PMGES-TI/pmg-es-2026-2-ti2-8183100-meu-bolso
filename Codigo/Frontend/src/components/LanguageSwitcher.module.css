@@ -1,0 +1,41 @@
+/* Seletor de idioma (globo + PT/EN). Usa as variáveis do global.css. */
+
+.switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-1);
+  padding: 4px 8px;
+  background-color: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius-redondo);
+  box-shadow: var(--sombra-leve);
+}
+
+.globo {
+  color: var(--cinza-500);
+  margin-right: 2px;
+}
+
+.botao {
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-redondo);
+  font-size: var(--texto-xs);
+  font-weight: 700;
+  color: var(--cinza-700);
+  transition:
+    background-color var(--transicao-rapida),
+    color var(--transicao-rapida);
+}
+
+.botao:hover {
+  background-color: var(--verde-claro);
+  color: var(--verde-escuro);
+}
+
+.ativo,
+.ativo:hover {
+  background-color: var(--preto);
+  color: var(--branco);
+}

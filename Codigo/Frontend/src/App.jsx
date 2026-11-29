@@ -19,10 +19,23 @@ import Simulacao from "./pages/Simulacao/Simulacao";
 import Assistente from "./pages/Assistente/Assistente";
 import AssistenteProvider from "./pages/Assistente/AssistenteProvider";
 import ComoUsarWhatsApp from "./pages/ComoUsarWhatsApp/ComoUsarWhatsApp";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 
 function App() {
   return (
     <BrowserRouter>
+      {/* Seletor de idioma global, num único lugar, sobre todas as telas. */}
+      <div
+        style={{
+          position: "fixed",
+          top: 12,
+          right: 12,
+          zIndex: 2000,
+        }}
+      >
+        <LanguageSwitcher />
+      </div>
+
       <Routes>
         {/* Páginas públicas, sem barra de navegação */}
         <Route path="/" element={<Login />} />
