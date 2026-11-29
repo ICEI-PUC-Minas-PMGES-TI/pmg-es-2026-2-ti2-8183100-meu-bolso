@@ -4,10 +4,12 @@ import Projeto.MeuBolso.model.Conquista;
 import Projeto.MeuBolso.model.Gasto;
 import Projeto.MeuBolso.model.Meta;
 import Projeto.MeuBolso.model.MovimentacaoMeta;
+import Projeto.MeuBolso.model.Receita;
 import Projeto.MeuBolso.repository.ConquistaRepository;
 import Projeto.MeuBolso.repository.GastoRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
+import Projeto.MeuBolso.repository.ReceitaRepository;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -32,6 +34,7 @@ public class MetaService {
     private final MovimentacaoMetaRepository movimentacaoRepository;
     private final ConquistaRepository conquistaRepository;
     private final GastoRepository gastoRepository;
+    private final ReceitaRepository receitaRepository;
     private final CarteiraService carteiraService;
     private final Clock clock;
 
@@ -39,12 +42,14 @@ public class MetaService {
                        MovimentacaoMetaRepository movimentacaoRepository,
                        ConquistaRepository conquistaRepository,
                        GastoRepository gastoRepository,
+                       ReceitaRepository receitaRepository,
                        CarteiraService carteiraService,
                        Clock clock) {
         this.metaRepository = metaRepository;
         this.movimentacaoRepository = movimentacaoRepository;
         this.conquistaRepository = conquistaRepository;
         this.gastoRepository = gastoRepository;
+        this.receitaRepository = receitaRepository;
         this.carteiraService = carteiraService;
         this.clock = clock;
     }
@@ -216,10 +221,24 @@ public class MetaService {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Não foi possível devolver o dinheiro à conta.");
                 }
-                // Histórico da meta: a devolução aparece como uma retirada.
-                movimentacaoRepository.save(new MovimentacaoMeta(
-                    usuarioId, metaId, carteiraId, "retirada", guardado,
-                    "Devolução ao excluir a meta"));
+                // Registra a devolução como uma RECEITA avulsa (entrada na
+                // conta). NÃO usamos MovimentacaoMeta aqui: ela é vinculada à
+                // meta e seria apagada junto com ela logo abaixo, sumindo do
+                // histórico. A receita persiste e aparece nas movimentações da
+                // conta. O saldo já foi ajustado acima, então gravamos a
+                // receita direto no repositório (sem reaplicar na carteira).
+                String dataDevolucao = LocalDate.now(clock).toString(); // "AAAA-MM-DD"
+                Receita receita = new Receita(
+                    usuarioId,
+                    "Devolução da meta " + meta.getNome(),
+                    "Outros",
+                    carteiraService.apelidoDaConta(usuarioId, carteiraId),
+                    dataDevolucao,
+                    guardado,
+                    "Dinheiro devolvido ao excluir a meta",
+                    null);
+                receita.setCarteiraId(carteiraId);
+                receitaRepository.save(receita);
             } else {
                 // Registra como gasto, sem mexer em conta (o valor já saíra da
                 // conta no depósito). Forma de pagamento "Dinheiro".
@@ -233,6 +252,7 @@ public class MetaService {
                     guardado,
                     "Dinheiro guardado na meta excluída",
                     null);
+                gasto.setCarteiraId(null);
                 gastoRepository.save(gasto);
             }
         }

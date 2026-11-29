@@ -208,6 +208,18 @@ public class CarteiraService {
             || achar(c.getDinheiroEReservas(), carteiraId) != null;
     }
 
+    /**
+     * Apelido (nome amigável) de uma conta bancária, ou "Conta" se não achar.
+     * Usado para preencher o campo `carteira` de lançamentos avulsos.
+     */
+    public String apelidoDaConta(String usuarioId, String carteiraId) {
+        CarteiraUsuario c = repo.findByUsuarioId(usuarioId).orElse(null);
+        if (c == null) return "Conta";
+        Map<String, Object> conta = achar(c.getContas(), carteiraId);
+        Object apelido = conta == null ? null : conta.get("apelido");
+        return apelido instanceof String s && !s.isBlank() ? s : "Conta";
+    }
+
     private static Map<String, Object> achar(List<Map<String, Object>> lista, String id) {
         if (lista == null) return null;
         for (Map<String, Object> item : lista) {

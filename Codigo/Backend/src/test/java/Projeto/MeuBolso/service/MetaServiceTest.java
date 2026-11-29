@@ -15,6 +15,7 @@ import Projeto.MeuBolso.repository.ConquistaRepository;
 import Projeto.MeuBolso.repository.GastoRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
+import Projeto.MeuBolso.repository.ReceitaRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -49,6 +50,9 @@ class MetaServiceTest {
     @Mock
     GastoRepository gastoRepository;
 
+    @Mock
+    ReceitaRepository receitaRepository;
+
     MetaService service;
 
     Meta meta;
@@ -57,7 +61,7 @@ class MetaServiceTest {
     void preparar() {
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC);
         service = new MetaService(metaRepository, movimentacaoRepository,
-            conquistaRepository, gastoRepository, carteiraService, clock);
+            conquistaRepository, gastoRepository, receitaRepository, carteiraService, clock);
         meta = new Meta(USUARIO, "Viagem", new BigDecimal("1000"), null, "alta");
         meta.setId(META_ID);
         meta.setValorAtual(new BigDecimal("100"));
@@ -234,7 +238,7 @@ class MetaServiceTest {
     // ---------- exclusão com destino do dinheiro ----------
 
     @Test
-    void excluirDevolvendoParaCarteiraCreditaAContaEExclui() {
+    void excluirDevolvendoParaCarteiraCreditaAContaERegistraReceita() {
         meta.setValorAtual(new BigDecimal("300"));
         metaExiste();
         when(carteiraService.saldoDe(USUARIO, CONTA)).thenReturn(new BigDecimal("0"));
@@ -244,7 +248,10 @@ class MetaServiceTest {
             MetaService.DestinoExclusao.CARTEIRA, CONTA);
 
         verify(carteiraService).ajustarSaldo(USUARIO, CONTA, new BigDecimal("300"));
-        verify(movimentacaoRepository).save(any(MovimentacaoMeta.class)); // histórico
+        // A devolução é gravada como RECEITA (persiste) e NÃO como
+        // MovimentacaoMeta (que seria apagada junto com a meta).
+        verify(receitaRepository).save(any());
+        verify(movimentacaoRepository, never()).save(any(MovimentacaoMeta.class));
         verify(metaRepository).delete(meta);
         verify(movimentacaoRepository).deleteByMetaIdAndUsuarioId(META_ID, USUARIO);
     }
