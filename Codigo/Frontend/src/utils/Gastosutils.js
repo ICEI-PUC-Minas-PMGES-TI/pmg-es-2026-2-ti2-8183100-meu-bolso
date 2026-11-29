@@ -8,7 +8,8 @@
     DATAS
     Datas viajam como texto "AAAA-MM-DD" e meses como "AAAA-MM".
     ======================================== */
-
+    import { formatadorData, formatadorNumero, localeAtual, mesExtenso } from "./localizacao";
+    import { nomeCategoria } from "./Categorias";
     export const NOMES_MESES = [
     "Janeiro",
     "Fevereiro",
@@ -43,8 +44,8 @@
 
     export function mudarMes(chave, delta) {
     const [ano, mes] = chave.split("-").map(Number);
-    const data = new Date(ano, mes - 1 + delta, 1);
-    return `${data.getFullYear()}-${pad(data.getMonth() + 1)}`;
+    const texto = mesExtenso(chave);
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
     }
 
     export function diasNoMes(chave) {
@@ -58,8 +59,10 @@
     }
 
     export function formatarData(dataISO) {
-    const [ano, mes, dia] = dataISO.split("-");
-    return `${dia}/${mes}/${ano}`;
+    const [ano, mes, dia] = dataISO.split("-").map(Number);
+    return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(
+    new Date(ano, mes - 1, dia),
+);
     }
 
     /* ========================================
@@ -127,11 +130,9 @@
     ======================================== */
 
     export function formatarMoeda(valor) {
-    return Number(valor).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-    });
-    }
+        return formatadorNumero({ style: "currency", currency: "BRL" }).format(Number(valor));
+    };
+    
 
     /**
      * Converte o texto digitado em número.
@@ -298,8 +299,9 @@
     const COMPARADORES = {
     data: (a, b) => a.data.localeCompare(b.data),
     valor: (a, b) => a.valor - b.valor,
-    categoria: (a, b) => a.categoria.localeCompare(b.categoria, "pt-BR"),
-    carteira: (a, b) => a.carteira.localeCompare(b.carteira, "pt-BR"),
+    categoria: (a, b) =>
+        nomeCategoria(a.categoria).localeCompare(nomeCategoria(b.categoria), localeAtual()),
+    carteira: (a, b) => a.carteira.localeCompare(b.carteira, localeAtual()),
     };
 
     export function ordenarGastos(gastos, { campo, direcao }) {

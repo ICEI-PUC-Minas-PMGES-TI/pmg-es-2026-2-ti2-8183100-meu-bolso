@@ -7,6 +7,7 @@ import { TIPO_RECEITA } from "../../utils/Movimentacoesutils";
 import IconeGasto from "../Gastos/IconeCategoria";
 import IconeReceita from "../Receitas/IconeCategoria";
 import styles from "../../pages/Movimentacoes/Movimentacoes.module.css";
+import { nomeCategoria } from "../../utils/Categorias";
 
 /**
  * Painel lateral com os detalhes de uma movimentação e as ações
@@ -81,7 +82,7 @@ export default function PainelMovimentacao({
         <dl className={styles["painel-dados"]}>
           <div>
             <dt>{t("movimentacoes.categoria")}</dt>
-            <dd>{item.categoria}</dd>
+            <dd>{nomeCategoria(item.categoria)}</dd>
           </div>
           <div>
             <dt>{t("movimentacoes.carteira")}</dt>

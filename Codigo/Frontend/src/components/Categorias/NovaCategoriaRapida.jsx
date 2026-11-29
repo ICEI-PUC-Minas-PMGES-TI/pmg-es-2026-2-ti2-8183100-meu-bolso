@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
 
 import categoriasService from "../../service/categoriasService";
@@ -14,6 +15,7 @@ import styles from "./NovaCategoriaRapida.module.css";
  * props: tipo ("gasto" | "receita"), onCriada(nome), onCancelar()
  */
 export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
+  const { t } = useTranslation();
   const [nome, setNome] = useState("");
   const [icone, setIcone] = useState(ICONES_DISPONIVEIS[0]);
   const [erro, setErro] = useState("");
@@ -22,7 +24,7 @@ export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
   async function criar() {
     const limpo = nome.trim();
     if (!limpo) {
-      setErro("Informe o nome da categoria.");
+        setErro(t("categorias.informeNome"));
       return;
     }
     setSalvando(true);
@@ -31,7 +33,7 @@ export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
       const criada = await categoriasService.criar(tipo, { nome: limpo, icone });
       await onCriada(criada.nome);
     } catch (e) {
-      setErro(e.message || "Não foi possível criar a categoria.");
+      setErro(e.message || t("categorias.erroCriar"));
       setSalvando(false);
     }
   }
@@ -42,8 +44,8 @@ export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
         <SeletorIcone valor={icone} onEscolher={setIcone} desabilitado={salvando} />
         <input
           className={`form-input ${styles.nome}`}
-          placeholder="Nome da nova categoria"
-          aria-label="Nome da nova categoria"
+          placeholder={t("categorias.nomeNova")}
+          aria-label={t("categorias.nomeNova")}
           value={nome}
           maxLength={40}
           autoFocus
@@ -71,8 +73,8 @@ export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
           className={styles.botao}
           onClick={criar}
           disabled={salvando || !nome.trim()}
-          aria-label="Criar categoria"
-          title="Criar categoria"
+          aria-label={t("categorias.criar")}
+          title={t("categorias.criar")}
         >
           <Check size={16} aria-hidden="true" />
         </button>
@@ -81,8 +83,8 @@ export default function NovaCategoriaRapida({ tipo, onCriada, onCancelar }) {
           className={`${styles.botao} ${styles.cancelar}`}
           onClick={onCancelar}
           disabled={salvando}
-          aria-label="Cancelar"
-          title="Cancelar"
+          aria-label={t("comum.cancelar")}
+          title={t("comum.cancelar")}
         >
           <X size={16} aria-hidden="true" />
         </button>

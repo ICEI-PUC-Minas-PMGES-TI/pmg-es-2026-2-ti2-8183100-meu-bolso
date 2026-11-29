@@ -116,7 +116,7 @@ import {
   Bird,
   Ellipsis,
 } from "lucide-react";
-
+import { idiomaAtual } from "../utils/localizacao";
 /**
  * Catálogo: cada entrada tem o componente e um rótulo em português usado na
  * busca. A chave é o nome guardado no banco.
@@ -287,6 +287,24 @@ export function buscarIcones(termo) {
   if (!t) return ICONES_DISPONIVEIS;
   return ICONES_DISPONIVEIS.filter((nome) => {
     const rotulo = normalizar(CATALOGO[nome].rotulo);
-    return rotulo.includes(t) || normalizar(nome).includes(t);
+    // Também casa com o nome em inglês do ícone ("PiggyBank" -> "piggy bank"),
+    // para a busca funcionar nos dois idiomas.
+    return (
+      rotulo.includes(t) || normalizar(nome).includes(t) || normalizar(nomeEmIngles(nome)).includes(t)
+    );
   });
+}
+
+/** "PiggyBank" -> "Piggy Bank" (nome do ícone lucide, em inglês). */
+function nomeEmIngles(nome) {
+  return nome.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+}
+
+/**
+ * Rótulo do ícone para leitores de tela e tooltip: em português usa o rótulo do
+ * catálogo; em inglês usa o nome do próprio ícone.
+ */
+export function rotuloIcone(nome) {
+  if (idiomaAtual() === "en") return nomeEmIngles(nome);
+  return CATALOGO[nome]?.rotulo || nome;
 }

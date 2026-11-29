@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Pomar.module.css";
 import { listarConquistas } from "../../service/Api";
+import { formatadorData, formatadorNumero } from "../../utils/localizacao";
 
 // ============================================================
 // MEU POMAR (/pomar)
@@ -37,38 +39,41 @@ function imagemPara(cor, arquivo) {
   return porCor[arquivo];
 }
 
-// Formata valor como moeda brasileira (R$).
+// Formata valor como moeda (R$), seguindo o idioma atual.
 function formatarMoeda(valor) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(Number(valor) || 0);
+  return formatadorNumero({ style: "currency", currency: "BRL" }).format(
+    Number(valor) || 0,
+  );
 }
 
-// Formata uma data "dd/mm/aaaa" no fuso local do usuário.
+// Formata uma data no fuso local do usuário, seguindo o idioma atual.
 // O back-end manda criadaEm/concluidaEm como Instant (UTC, com "Z"), então
-// um instante é convertido para o dia local com toLocaleDateString — assim
-// uma conclusão à noite não "pula" para o dia seguinte. Um valor só com data
-// (AAAA-MM-DD, sem hora) é formatado direto, sem criar Date, para não sofrer
-// deslocamento de fuso. Ausente ou inválido devolve null (a linha some).
+// um instante é convertido para o dia local — assim uma conclusão à noite
+// não "pula" para o dia seguinte. Um valor só com data (AAAA-MM-DD, sem hora)
+// é montado a partir das partes, sem deslocamento de fuso.
+// Ausente ou inválido devolve null (a linha some).
 function formatarData(valor) {
   if (!valor) return null;
   const texto = String(valor);
 
-  // Só data, sem hora: formata a partir das partes (sem fuso envolvido).
+  // Só data, sem hora: monta a data local a partir das partes.
   const soData = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (soData) {
     const [, ano, mes, dia] = soData;
-    return `${dia}/${mes}/${ano}`;
+    return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(
+      new Date(Number(ano), Number(mes) - 1, Number(dia)),
+    );
   }
 
   // Instante (UTC/offset): converte para o dia local do usuário.
   const data = new Date(texto);
   if (Number.isNaN(data.getTime())) return null;
-  return data.toLocaleDateString("pt-BR");
+  return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(data);
 }
 
 function Pomar() {
+  const { t } = useTranslation();
+
   const [conquistas, setConquistas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
@@ -93,32 +98,28 @@ function Pomar() {
   return (
     <div className={styles.pomar}>
       <div className={styles.cabecalho}>
-        <h1>Meu pomar</h1>
-        <p className="texto-secundario">
-          Cada meta concluída vira uma árvore florida.
-        </p>
+        <h1>{t("pomar.titulo")}</h1>
+        <p className="texto-secundario">{t("pomar.subtitulo")}</p>
       </div>
 
       {carregando ? (
         <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">Carregando seu pomar...</p>
+          <p className="texto-secundario">{t("pomar.carregando")}</p>
         </div>
       ) : erro ? (
         <div className={`card ${styles.estado}`} role="alert">
-          <p className="texto-secundario">
-            Não foi possível carregar suas conquistas.
-          </p>
+          <p className="texto-secundario">{t("pomar.erroCarregar")}</p>
         </div>
       ) : conquistas.length === 0 ? (
         <div className={`card ${styles.estado}`}>
           <img
             src={imagemPara(COR_PADRAO, SEMENTE)}
-            alt="Semente da árvore da meta"
+            alt={t("pomar.sementeAlt")}
             className={styles.imagem}
           />
-          <p className="texto-secundario">Termine sua primeira meta</p>
+          <p className="texto-secundario">{t("pomar.primeiraMeta")}</p>
           <Link to={ROTA_METAS} className={styles.link}>
-            Ir para Metas
+            {t("pomar.irParaMetas")}
           </Link>
         </div>
       ) : (
@@ -132,19 +133,19 @@ function Pomar() {
               <article key={c.metaId} className={`card ${styles.cartao}`}>
                 <img
                   src={imagemPara(cor, ARVORE_FLORIDA)}
-                  alt={`Árvore da meta ${c.nome}`}
+                  alt={t("pomar.arvoreAlt", { nome: c.nome })}
                   className={styles.imagem}
                 />
                 <h2 className={styles.nome}>{c.nome}</h2>
                 <strong className={styles.valor}>{formatarMoeda(c.valor)}</strong>
                 {criadaEm && (
                   <p className="texto-secundario texto-pequeno">
-                    Criada em {criadaEm}
+                    {t("pomar.criadaEm", { data: criadaEm })}
                   </p>
                 )}
                 {concluidaEm && (
                   <p className="texto-secundario texto-pequeno">
-                    Concluída em {concluidaEm}
+                    {t("pomar.concluidaEm", { data: concluidaEm })}
                   </p>
                 )}
               </article>

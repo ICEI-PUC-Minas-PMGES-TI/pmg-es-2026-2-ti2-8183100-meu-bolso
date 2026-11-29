@@ -10,8 +10,11 @@ import categoriasService, {
 import gastosService from "../../service/gastosService";
 import receitasService from "../../service/receitasService";
 import { ICONES_DISPONIVEIS, iconeDe } from "../../data/categoriaIcones";
-import { NOMES_MESES, formatarMoeda, mesAtualChave } from "../../utils/Gastosutils";
+import { formatarMoeda, mesAtualChave } from "../../utils/Gastosutils";
 import SeletorIcone from "../../components/Categorias/SeletorIcone";
+import { useTranslation } from "react-i18next";
+import { nomeCategoria } from "../../utils/Categorias";
+import { formatadorData } from "../../utils/localizacao";
 
 import g from "../Gastos/Gastos.module.css";
 import styles from "./Categorias.module.css";
@@ -19,9 +22,7 @@ import styles from "./Categorias.module.css";
 // "Outros" recebe os lançamentos de categorias removidas: não pode sair.
 const CATEGORIA_PROTEGIDA = "outros";
 
-function plural(n, singular, formaPlural) {
-  return `${n} ${n === 1 ? singular : formaPlural}`;
-}
+
 
 /**
  * Uso de cada categoria (por nome): lançamentos já feitos, total do mês atual
@@ -46,13 +47,14 @@ function calcularUso(lancamentos = [], recorrencias = [], mes = mesAtualChave())
 }
 
 // Ex.: "12 lançamentos · R$ 340,00 em novembro"
-function descreverUso(u, nomeDoMes) {
-  if (!u || (u.quantidade === 0 && u.recorrencias === 0)) return "Ainda não usada";
-  const partes = [plural(u.quantidade, "lançamento", "lançamentos")];
-  if (u.totalMes > 0) partes.push(`${formatarMoeda(u.totalMes)} em ${nomeDoMes}`);
+function descreverUso(u, nomeDoMes, t) {
+  if (!u || (u.quantidade === 0 && u.recorrencias === 0)) return t("categorias.naoUsada");
+  const partes = [t("categorias.lancamentos", { count: u.quantidade })];
+  if (u.totalMes > 0) {
+    partes.push(t("categorias.usoNoMes", { valor: formatarMoeda(u.totalMes), mes: nomeDoMes }));
+  }
   return partes.join(" · ");
 }
-
 /**
  * Card com a biblioteca de um tipo (gasto ou receita): criar, renomear,
  * trocar ícone e remover. No desktop os dois cards ficam lado a lado; no
@@ -76,7 +78,7 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
       await acao();
       if (recarregarUso) await onAlterado();
     } catch (e) {
-      setErro(e.message || "Não foi possível concluir a ação.");
+      setErro(e.message || t("categorias.erroAcao"));
     } finally {
       setOcupado(false);
     }
@@ -96,7 +98,7 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
   async function salvarEdicao() {
     const nome = editando.nome.trim();
     if (!nome) {
-      setErro("Informe o nome da categoria.");
+      setErro(t("categorias.informeNome"));
       return;
     }
     await executar(async () => {
@@ -107,14 +109,17 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
 
   async function remover(categoria) {
     const u = uso?.get(categoria.nome);
-    const afetados = [];
-    if (u?.quantidade) afetados.push(plural(u.quantidade, "lançamento", "lançamentos"));
-    if (u?.recorrencias) afetados.push(plural(u.recorrencias, "recorrência", "recorrências"));
-    const aviso = afetados.length
-      ? `\n\nVão para "Outros": ${afetados.join(" e ")}.`
-      : "\n\nNenhum lançamento usa esta categoria.";
+const afetados = [];
+if (u?.quantidade) afetados.push(t("categorias.lancamentos", { count: u.quantidade }));
+if (u?.recorrencias) afetados.push(t("categorias.recorrencias", { count: u.recorrencias }));
+const aviso = afetados.length
+  ? t("categorias.avisoVaoParaOutros", {
+      outros: nomeCategoria("Outros"),
+      lista: afetados.length === 2 ? t("categorias.e", { a: afetados[0], b: afetados[1] }) : afetados[0],
+    })
+  : t("categorias.avisoNenhumUso");
 
-    if (!window.confirm(`Remover a categoria "${categoria.nome}"?${aviso}`)) return;
+if (!window.confirm(t("categorias.confirmarRemover", { nome: nomeCategoria(categoria.nome), aviso }))) return;
     await executar(() => categoriasService.excluir(tipo, categoria.id), true);
   }
 
@@ -131,10 +136,10 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
         </span>
         <div>
           <h2 id={`titulo-${tipo}`} className={styles["painel-titulo"]}>
-            {ehReceita ? "Categorias de receita" : "Categorias de gasto"}
+            {ehReceita ? t("categorias.tituloReceita") : t("categorias.tituloGasto")}
           </h2>
           <p className={styles["painel-legenda"]}>
-            {categorias ? plural(categorias.length, "categoria", "categorias") : "Carregando…"}
+            {categorias ? t("categorias.contagem", { count: categorias.length }) : t("comum.carregando")}
           </p>
         </div>
       </header>
@@ -143,8 +148,8 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
         <SeletorIcone valor={novoIcone} onEscolher={setNovoIcone} desabilitado={ocupado} />
         <input
           className={`form-input ${styles["novo-nome"]}`}
-          placeholder={ehReceita ? "Nova categoria de receita" : "Nova categoria de gasto"}
-          aria-label={ehReceita ? "Nome da nova categoria de receita" : "Nome da nova categoria de gasto"}
+          placeholder={ehReceita ? t("categorias.novaReceitaPlaceholder") : t("categorias.novaGastoPlaceholder")}
+          aria-label={ehReceita ? t("categorias.novaReceitaAria") : t("categorias.novaGastoAria")}
           value={novoNome}
           maxLength={40}
           onChange={(e) => setNovoNome(e.target.value)}
@@ -154,10 +159,10 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
           type="submit"
           className={`btn btn-primario ${styles["novo-botao"]}`}
           disabled={ocupado || !novoNome.trim()}
-          aria-label="Adicionar categoria"
+          aria-label={t("categorias.adicionarAria")}
         >
           <Plus size={16} aria-hidden="true" />
-          <span className={styles["novo-botao-texto"]}>Adicionar</span>
+            <span className={styles["novo-botao-texto"]}>{t("comum.adicionar")}</span>
         </button>
       </form>
 
@@ -190,7 +195,7 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                   />
                   <input
                     className={`form-input ${styles["editar-nome"]}`}
-                    aria-label="Nome da categoria"
+                    aria-label={t("categorias.nomeCategoria")}
                     value={editando.nome}
                     maxLength={40}
                     autoFocus
@@ -210,8 +215,8 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                       className={g["gastos-botao-icone"]}
                       onClick={salvarEdicao}
                       disabled={ocupado}
-                      aria-label="Salvar"
-                      title="Salvar"
+                      aria-label={t("comum.salvar")}
+                      title={t("comum.salvar")}
                     >
                       <Check size={16} aria-hidden="true" />
                     </button>
@@ -220,8 +225,8 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                       className={g["gastos-botao-icone"]}
                       onClick={() => setEditando(null)}
                       disabled={ocupado}
-                      aria-label="Cancelar"
-                      title="Cancelar"
+                      aria-label={t("comum.cancelar")}
+                      title={t("comum.cancelar")}
                     >
                       <X size={16} aria-hidden="true" />
                     </button>
@@ -237,19 +242,19 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                 </span>
                 <span className={styles.textos}>
                   <span className={styles.nome}>
-                    <span className={styles["nome-texto"]}>{cat.nome}</span>
+                    <span className={styles["nome-texto"]}>{nomeCategoria(cat.nome)}</span>
                     {protegida && (
-                      <span className={styles.selo} title="Recebe os lançamentos de categorias removidas">
-                        <Lock size={11} aria-hidden="true" /> Fixa
+                      <span className={styles.selo} title={t("categorias.protegida")}>
+                        <Lock size={11} aria-hidden="true" /> {t("categorias.fixa")}
                       </span>
                     )}
                   </span>
                   <span className={styles.uso}>
-                    {uso ? descreverUso(u, nomeDoMes) : "…"}
+                    {uso ? descreverUso(u, nomeDoMes, t) : "…"}
                     {u?.recorrencias > 0 && (
                       <span className={styles.recorrentes}>
                         <Repeat size={11} aria-hidden="true" />
-                        {plural(u.recorrencias, "recorrência", "recorrências")}
+                        {t("categorias.recorrencias", { count: u.recorrencias })}
                       </span>
                     )}
                   </span>
@@ -260,8 +265,12 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                     className={g["gastos-botao-icone"]}
                     onClick={() => setEditando({ id: cat.id, nome: cat.nome, icone: cat.icone })}
                     disabled={ocupado}
-                    aria-label={protegida ? `Trocar ícone de ${cat.nome}` : `Editar ${cat.nome}`}
-                    title={protegida ? "Trocar ícone" : "Editar"}
+                    aria-label={
+                      protegida
+                        ? t("categorias.trocarIconeDe", { nome: nomeCategoria(cat.nome) })
+                        : t("categorias.editarNome", { nome: nomeCategoria(cat.nome) })
+                    }
+                    title={protegida ? t("categorias.trocarIcone") : t("comum.editar")}
                   >
                     <Pencil size={16} aria-hidden="true" />
                   </button>
@@ -274,8 +283,8 @@ function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
                       className={`${g["gastos-botao-icone"]} ${g["gastos-botao-excluir"]}`}
                       onClick={() => remover(cat)}
                       disabled={ocupado}
-                      aria-label={`Remover ${cat.nome}`}
-                      title="Remover"
+                      aria-label={t("categorias.removerNome", { nome: nomeCategoria(cat.nome) })}
+                      title={t("categorias.remover")}
                     >
                       <Trash2 size={16} aria-hidden="true" />
                     </button>

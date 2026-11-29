@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatarMoeda } from "../../utils/Receitasutils";
 import IconeCategoria from "./IconeCategoria";
 import styles from "../../pages/Receitas/Receitas.module.css";
-
+import { nomeCategoria } from "../../utils/Categorias";
 function formatarPercentual(valor) {
   return valor > 0 && valor < 1 ? "<1%" : `${Math.round(valor)}%`;
 }
@@ -51,7 +51,7 @@ export default function DistribuicaoCategorias({
             const ativa = selecionada === item.categoria;
 
             return (
-              <li key={item.categoria}>
+              <li key={nomeCategoria(item.categoria)}>
                 <button
                   type="button"
                   className={`${styles["receitas-distribuicao-item"]} ${
@@ -61,12 +61,12 @@ export default function DistribuicaoCategorias({
                   onClick={() => onSelecionar(ativa ? "" : item.categoria)}
                 >
                   <span className={styles["receitas-distribuicao-icone"]}>
-                    <IconeCategoria categoria={item.categoria} />
+                    <IconeCategoria categoria={nomeCategoria(item.categoria)} />
                   </span>
 
                   <span className={styles["receitas-distribuicao-meio"]}>
                     <span className={styles["receitas-distribuicao-nome"]}>
-                      {item.categoria}
+                      {nomeCategoria(item.categoria)}
                       <span className={styles["receitas-distribuicao-qtd"]}>
                         {t("categoriasDistrib.qtdReceita", { count: item.quantidade })}
                       </span>

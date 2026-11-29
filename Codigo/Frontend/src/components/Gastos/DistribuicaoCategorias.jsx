@@ -3,7 +3,7 @@
     import { formatarMoeda } from "../../utils/Gastosutils";
     import IconeCategoria from "./IconeCategoria";
     import styles from "../../pages/Gastos/Gastos.module.css";
-
+    import { nomeCategoria } from "../../utils/Categorias";
     function formatarPercentual(valor) {
     return valor > 0 && valor < 1 ? "<1%" : `${Math.round(valor)}%`;
     }
@@ -51,7 +51,7 @@
                 const ativa = selecionada === item.categoria;
 
                 return (
-                <li key={item.categoria}>
+                <li key={nomeCategoria(item.categoria)}>
                     <button
                     type="button"
                     className={`${styles["gastos-distribuicao-item"]} ${
@@ -61,12 +61,12 @@
                     onClick={() => onSelecionar(ativa ? "" : item.categoria)}
                     >
                     <span className={styles["gastos-distribuicao-icone"]}>
-                        <IconeCategoria categoria={item.categoria} />
+                        <IconeCategoria categoria={nomeCategoria(item.categoria)} />
                     </span>
 
                     <span className={styles["gastos-distribuicao-meio"]}>
                         <span className={styles["gastos-distribuicao-nome"]}>
-                        {item.categoria}
+                        {nomeCategoria(item.categoria)}
                         <span className={styles["gastos-distribuicao-qtd"]}>
                             {t("categoriasDistrib.qtdGasto", { count: item.quantidade })}
                         </span>

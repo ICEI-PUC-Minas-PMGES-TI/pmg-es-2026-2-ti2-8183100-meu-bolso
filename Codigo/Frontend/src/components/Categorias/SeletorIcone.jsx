@@ -1,5 +1,5 @@
 import { createElement, useEffect, useRef, useState } from "react";
-
+import { useTranslation } from "react-i18next";
 import { CATALOGO, buscarIcones, iconeDe } from "../../data/categoriaIcones";
 import styles from "./GerenciarCategorias.module.css";
 
@@ -12,6 +12,7 @@ import styles from "./GerenciarCategorias.module.css";
  * de categoria dentro do lançamento.
  */
 export default function SeletorIcone({ valor, onEscolher, desabilitado }) {
+  const { t } = useTranslation();
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const ref = useRef(null);
@@ -61,10 +62,10 @@ export default function SeletorIcone({ valor, onEscolher, desabilitado }) {
         className={styles.seletorBotao}
         onClick={() => (aberto ? fechar() : setAberto(true))}
         disabled={desabilitado}
-        aria-label="Escolher ícone"
+        aria-label={t("categorias.escolherIcone")}
         aria-haspopup="true"
         aria-expanded={aberto}
-        title="Escolher ícone"
+        title={t("categorias.escolherIcone")}
       >
         {/* iconeDe busca o componente num mapa fixo; createElement evita
             declarar um "componente" dentro da renderização. */}
@@ -72,11 +73,11 @@ export default function SeletorIcone({ valor, onEscolher, desabilitado }) {
       </button>
 
       {aberto && (
-        <div className={styles.seletorPainel} role="dialog" aria-label="Escolher ícone">
+          <div className={styles.seletorPainel} role="dialog" aria-label={t("categorias.escolherIcone")}>
           <input
             type="search"
             className={`form-input ${styles.seletorBusca}`}
-            placeholder="Buscar ícone (ex.: comida, carro...)"
+            placeholder={t("categorias.buscarIcone")}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             onKeyDown={(e) => {
@@ -87,7 +88,7 @@ export default function SeletorIcone({ valor, onEscolher, desabilitado }) {
           />
 
           {resultados.length === 0 ? (
-            <p className={styles.seletorVazio}>Nenhum ícone encontrado.</p>
+            <p className={styles.seletorVazio}>{t("categorias.nenhumIcone")}</p>
           ) : (
             <div className={styles.seletorGrade} role="listbox">
               {resultados.map((nome) => (
@@ -100,8 +101,8 @@ export default function SeletorIcone({ valor, onEscolher, desabilitado }) {
                     nome === valor ? styles.seletorOpcaoAtiva : ""
                   }`}
                   onClick={() => escolher(nome)}
-                  aria-label={CATALOGO[nome]?.rotulo || nome}
-                  title={CATALOGO[nome]?.rotulo || nome}
+                  aria-label={rotuloIcone(nome)}
+                  title={rotuloIcone(nome)}
                 >
                   {createElement(iconeDe(nome), { size: 18, "aria-hidden": true })}
                 </button>

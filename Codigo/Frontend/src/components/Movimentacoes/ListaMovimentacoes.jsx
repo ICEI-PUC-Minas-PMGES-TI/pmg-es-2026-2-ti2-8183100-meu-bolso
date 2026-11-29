@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { DIRECAO_PADRAO, formatarData, formatarMoeda } from "../../utils/Gastosutils";
 import { diaCurto } from "../../utils/localizacao";
+import { nomeCategoria } from "../../utils/Categorias";
 import {
   TIPO_RECEITA,
   agruparPorDia,
@@ -136,7 +137,7 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
             </span>
           </span>
           <span className={styles["linha-sub"]}>
-            {item.categoria} · {item.carteira}
+            {nomeCategoria(item.categoria)} · {item.carteira}
           </span>
         </span>
 

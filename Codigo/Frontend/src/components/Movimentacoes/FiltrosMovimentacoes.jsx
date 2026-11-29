@@ -10,6 +10,7 @@ import SeletorOpcoes from "../SeletorOpcoes/SeletorOpcoes";
 import { opcoesDeConta } from "../SeletorOpcoes/opcoes";
 import g from "../../pages/Gastos/Gastos.module.css";
 import styles from "../../pages/Movimentacoes/Movimentacoes.module.css";
+import { nomeCategoria } from "../../utils/Categorias";
 
 // Ícone de uma categoria do filtro, a partir da biblioteca do tipo dela.
 function iconeDaCategoria({ nome, tipo }) {
@@ -125,7 +126,7 @@ export default function FiltrosMovimentacoes({
                 { valor: "", rotulo: t("movimentacoes.todas"), icone: <LayoutGrid size={16} aria-hidden="true" /> },
                 ...categorias.map((categoria) => ({
                   valor: categoria.nome,
-                  rotulo: categoria.nome,
+                  rotulo: nomeCategoria(categoria.nome),
                   icone: iconeDaCategoria(categoria),
                 })),
               ]}
