@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 
-import { listarMetas } from "../../service/Api";
+import { listarMetas, gastosApi } from "../../service/Api";
 import { listarCarteirasComSaldo } from "../../service/carteirasStorage";
 
-// Carrega os dados que a simulação usa: saldo das carteiras e metas
-// atuais do usuário. Expõe os estados de carregamento e erro.
+// Carrega os dados que a simulação usa: saldo das carteiras, metas e o
+// orçamento mensal (para o custo em horas de trabalho). Expõe os estados
+// de carregamento e erro.
 export function useDadosSimulacao() {
   const [carteiras, setCarteiras] = useState([]);
   const [metas, setMetas] = useState([]);
+  const [orcamentoMensal, setOrcamentoMensal] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -16,13 +18,17 @@ export function useDadosSimulacao() {
 
     (async () => {
       try {
-        const [listaCarteiras, listaMetas] = await Promise.all([
+        // O orçamento é opcional: se falhar, segue sem ele (horas ficam
+        // indisponíveis, mas o resto da simulação funciona).
+        const [listaCarteiras, listaMetas, orcamento] = await Promise.all([
           listarCarteirasComSaldo(),
           listarMetas(),
+          gastosApi.obterOrcamento().catch(() => null),
         ]);
         if (!ativo) return;
         setCarteiras(listaCarteiras ?? []);
         setMetas(listaMetas ?? []);
+        setOrcamentoMensal(Number(orcamento?.valorMensal) || 0);
       } catch (e) {
         if (ativo) setErro(e?.message ?? "Não foi possível carregar seus dados.");
       } finally {
@@ -35,5 +41,5 @@ export function useDadosSimulacao() {
     };
   }, []);
 
-  return { carteiras, metas, carregando, erro };
+  return { carteiras, metas, orcamentoMensal, carregando, erro };
 }
