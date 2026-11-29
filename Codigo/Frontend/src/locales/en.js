@@ -16,6 +16,7 @@ export default {
 
   idioma: {
     titulo: "Language",
+    grupo: "Select language",
     pt: "Portuguese",
     en: "English",
     trocarPara: "Switch to {{idioma}}",
@@ -54,12 +55,15 @@ export default {
 
   header: {
     marca: "Meu Bolso",
+    menu: "Menu",
+    abrirNavegacao: "Open navigation",
+    fecharNavegacao: "Close navigation",
+    navegacaoPrincipal: "Main navigation",
     abrirMenuPerfil: "Open profile menu",
     editarPerfil: "Edit profile",
     resumoEmail: "Email summary",
     meuPomar: "My orchard",
     sair: "Sign out",
-    navegacaoPrincipal: "Main navigation",
     temaClaro: "Light theme",
     temaEscuro: "Dark theme",
     usuarioPadrao: "User",

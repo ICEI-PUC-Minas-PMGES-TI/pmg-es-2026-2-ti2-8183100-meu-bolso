@@ -7,6 +7,7 @@ import styles from "./Header.module.css";
 import { obterUsuario, sair } from "../../service/Api";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
 import AvatarUsuario from "../AvatarUsuario/AvatarUsuario";
+import LanguageSwitcher from "../LanguageSwitcher/LanguageSwitcher";
 import useTema from "../../hooks/useTema";
 
 // Itens de navegação do topo. `chave` aponta para a tradução em nav.*
@@ -170,14 +171,14 @@ function Header() {
           onClick={() => setNavAberta((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={navAberta}
-          aria-label={navAberta ? t("comum.fechar") : t("header.navegacaoPrincipal")}
+          aria-label={navAberta ? t("header.fecharNavegacao") : t("header.abrirNavegacao")}
         >
           {navAberta ? (
             <X size={20} aria-hidden="true" />
           ) : (
             <Menu size={20} aria-hidden="true" />
           )}
-          <span className={styles.navToggleTexto}>Menu</span>
+          <span className={styles.navToggleTexto}>{t("header.menu")}</span>
         </button>
 
         <nav
@@ -199,8 +200,10 @@ function Header() {
         </nav>
       </div>
 
-      {/* Direita: botão de tema + usuário (pílula que abre um menu) */}
+      {/* Direita: idioma + tema + usuário (pílula que abre um menu) */}
       <div className={styles.acoes}>
+        <LanguageSwitcher />
+
         <button
           type="button"
           className={styles.temaBotao}
