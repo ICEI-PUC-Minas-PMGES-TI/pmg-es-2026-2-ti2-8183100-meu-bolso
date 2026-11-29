@@ -5,6 +5,7 @@ import styles from "./EvolucaoFinanceira.module.css";
 import gastosService from "../../service/gastosService";
 import receitasService from "../../service/receitasService";
 import { listarMetas, obterMovimentacoes } from "../../service/Api";
+import { listarContas } from "../../service/carteirasStorage";
 import {
   ALTURA_GRAFICO,
   agruparPorMes,
@@ -46,6 +47,9 @@ function rotuloMesCurto(chave) {
 function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = null }) {
   const [transacoes, setTransacoes] = useState([]);
   const [aportes, setAportes] = useState([]);
+  // Saldo real das contas (base + todas as movimentações), a mesma fonte
+  // da tela de Carteiras. Usado no card "Saldo atual" para bater com o site.
+  const [saldoCarteiras, setSaldoCarteiras] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
 
@@ -70,17 +74,23 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       setCarregando(true);
       setErro(null);
       try {
-        const [{ gastos }, { receitas }, metas, movimentacoes] =
+        const [{ gastos }, { receitas }, metas, movimentacoes, contas] =
           await Promise.all([
             gastosService.carregarTudo(),
             receitasService.carregarTudo(),
             listarMetas(),
             obterMovimentacoes(),
+            listarContas(),
           ]);
 
         if (!ativo) return;
         setTransacoes(paraTransacoes(gastos, receitas));
         setAportes(extrairAportesInvestimento(metas, movimentacoes));
+        // Saldo total das contas (cada saldo já reflete todas as
+        // movimentações daquela conta no backend).
+        setSaldoCarteiras(
+          (contas ?? []).reduce((soma, c) => soma + (Number(c.saldo) || 0), 0),
+        );
       } catch (e) {
         if (ativo) {
           setErro(
@@ -172,9 +182,19 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     const mes = dadosMensais.find((d) => d.chave === mesAtual);
     const anterior = dadosMensais.find((d) => d.chave === mesAnterior);
 
+    // "Saldo atual" vem do saldo real das contas (base + todas as
+    // movimentações no backend), para bater com a tela de Carteiras.
+    // Enquanto as contas não carregaram, cai no realizado acumulado.
+    const saldoAtual =
+      saldoCarteiras ?? saldoAteMes(mesAtual);
+    // Saldo no fim do mês anterior = saldo atual menos o que entrou/saiu
+    // neste mês (receita soma, gasto subtrai).
+    const movimentoDoMes =
+      (mes?.rendaRealizada ?? 0) - (mes?.gastosRealizados ?? 0);
+
     return {
-      saldoAtual: saldoAteMes(mesAtual),
-      saldoAnterior: saldoAteMes(mesAnterior),
+      saldoAtual,
+      saldoAnterior: saldoAtual - movimentoDoMes,
       guardado: investidoAteMes(mesAtual),
       guardadoAnterior: investidoAteMes(mesAnterior),
       receitasMes: mes?.rendaRealizada ?? 0,
@@ -182,7 +202,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       gastosMes: mes?.gastosRealizados ?? 0,
       gastosAnterior: anterior?.gastosRealizados ?? 0,
     };
-  }, [dadosMensais, investimentosMensais]);
+  }, [dadosMensais, investimentosMensais, saldoCarteiras]);
 
   const temDados = dadosMensais.length > 0;
 

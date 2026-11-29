@@ -43,10 +43,11 @@ public class GastoService {
     public Gasto criar(String usuarioId, String descricao, String categoria, String carteira,
                        String data, BigDecimal valor, String comentario,
                        boolean recorrente, String carteiraId) {
-        // Um gasto só pode ser lançado em uma conta existente na carteira.
-        if (!carteiraService.contaExiste(usuarioId, carteiraId)) {
+        // Um gasto pode ser pago por qualquer forma de pagamento da carteira:
+        // conta, cartão ou dinheiro.
+        if (!carteiraService.formaPagamentoExiste(usuarioId, carteiraId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Cadastre uma conta na Carteira antes de registrar gastos.");
+                "Cadastre uma forma de pagamento na Carteira antes de registrar gastos.");
         }
 
         // A categoria precisa existir na biblioteca de gastos do usuário.

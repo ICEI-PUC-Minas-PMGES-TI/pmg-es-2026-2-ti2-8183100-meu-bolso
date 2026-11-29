@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat, Settings2 } from 
 
 import gastosService from "../../service/gastosService";
 import receitasService from "../../service/receitasService";
-import { listarContas } from "../../service/carteirasStorage";
+import { listarFormasDePagamento } from "../../service/carteirasStorage";
 import {
   FILTROS_INICIAIS,
   ORDENACAO_INICIAL,
@@ -159,10 +159,11 @@ export default function Movimentacoes() {
     };
   }, []);
 
-  // Contas da carteira para os selects (gasto e receita só entram se houver conta).
+  // Formas de pagamento da carteira (conta, cartão ou dinheiro) para os
+  // selects de gasto e receita.
   useEffect(() => {
     let ativo = true;
-    listarContas()
+    listarFormasDePagamento()
       .then((formas) => {
         if (ativo) setFormasPagamento(formas);
       })

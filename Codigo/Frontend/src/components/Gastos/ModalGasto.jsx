@@ -141,7 +141,7 @@
 
         if (!form.descricao.trim()) novosErros.descricao = "Informe a descrição.";
         if (!form.categoria) novosErros.categoria = "Selecione a categoria.";
-        if (!form.carteiraId) novosErros.carteira = "Selecione a carteira.";
+        if (!form.carteiraId) novosErros.carteira = "Selecione o método de pagamento.";
         if (!form.data) novosErros.data = "Informe a data.";
 
         const valorNumerico = converterValor(form.valor);
@@ -241,7 +241,7 @@
 
             <div className="form-group">
             <label className="form-label" htmlFor="gasto-carteira">
-                Carteira
+                Método de pagamento
             </label>
             <SeletorOpcoes
                 id="gasto-carteira"
@@ -261,7 +261,8 @@
             />
             {semCarteiras && (
                 <span className={styles["gastos-erro-campo"]}>
-                Cadastre uma conta na Carteira antes de registrar gastos.
+                Cadastre uma forma de pagamento na Carteira antes de registrar
+                gastos.
                 </span>
             )}
             {erros.carteira && (
