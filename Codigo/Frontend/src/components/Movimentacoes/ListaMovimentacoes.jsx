@@ -9,6 +9,8 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { useTranslation } from "react-i18next";
+
 import { DIRECAO_PADRAO, formatarData, formatarMoeda } from "../../utils/Gastosutils";
 import {
   TIPO_RECEITA,
@@ -20,16 +22,13 @@ import IconeReceita from "../Receitas/IconeCategoria";
 import g from "../../pages/Gastos/Gastos.module.css";
 import styles from "../../pages/Movimentacoes/Movimentacoes.module.css";
 
+// Campos de ordenação: guardam a CHAVE do rótulo, não o texto.
 const CAMPOS_ORDENACAO = [
-  { campo: "data", rotulo: "Data" },
-  { campo: "valor", rotulo: "Valor" },
-  { campo: "categoria", rotulo: "Categoria" },
-  { campo: "carteira", rotulo: "Carteira" },
+  { campo: "data", chave: "movimentacoes.colunaData" },
+  { campo: "valor", chave: "movimentacoes.colunaValor" },
+  { campo: "categoria", chave: "movimentacoes.colunaCategoria" },
+  { campo: "carteira", chave: "movimentacoes.colunaCarteira" },
 ];
-
-function plural(quantidade, singular, formaPlural) {
-  return quantidade === 1 ? singular : formaPlural;
-}
 
 function comSinal(valor) {
   if (valor > 0) return `+ ${formatarMoeda(valor)}`;
@@ -37,13 +36,23 @@ function comSinal(valor) {
   return formatarMoeda(0);
 }
 
+// Texto do cabeçalho de um grupo de dia, a partir do descritor de rotuloDoDia.
+function rotuloGrupo(grupo, t) {
+  if (grupo.previsto) return t("movimentacoes.previstos");
+  const r = grupo.rotulo;
+  if (!r) return t("movimentacoes.agrupamento");
+  if (r.tipo === "hoje") return t("movimentacoes.hoje");
+  if (r.tipo === "ontem") return t("movimentacoes.ontem");
+  return r.texto;
+}
+
 // Mesmo comportamento dos cabeçalhos clicáveis da tabela antiga:
 // clicar de novo no campo ativo inverte a direção.
-function BarraOrdenacao({ ordenacao, onOrdenar }) {
+function BarraOrdenacao({ ordenacao, onOrdenar, t }) {
   return (
-    <div className={styles.ordenacao} role="group" aria-label="Ordenar lista">
-      <span className={styles["ordenacao-rotulo"]}>Ordenar:</span>
-      {CAMPOS_ORDENACAO.map(({ campo, rotulo }) => {
+    <div className={styles.ordenacao} role="group" aria-label={t("movimentacoes.ordenarLista")}>
+      <span className={styles["ordenacao-rotulo"]}>{t("movimentacoes.ordenar")}:</span>
+      {CAMPOS_ORDENACAO.map(({ campo, chave }) => {
         const ativo = ordenacao.campo === campo;
         const Seta = !ativo ? ArrowUpDown : ordenacao.direcao === "asc" ? ArrowUp : ArrowDown;
         return (
@@ -60,7 +69,7 @@ function BarraOrdenacao({ ordenacao, onOrdenar }) {
               )
             }
           >
-            {rotulo}
+            {t(chave)}
             <Seta size={13} aria-hidden="true" />
           </button>
         );
@@ -69,10 +78,10 @@ function BarraOrdenacao({ ordenacao, onOrdenar }) {
   );
 }
 
-function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir, onComentario }) {
+function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir, onComentario, t }) {
   const receita = item.tipo === TIPO_RECEITA;
   const Icone = receita ? IconeReceita : IconeGasto;
-  const nomeTipo = receita ? "receita" : "gasto";
+  const nomeTipo = receita ? t("movimentacoes.receita") : t("movimentacoes.gasto");
 
   return (
     <li
@@ -85,7 +94,7 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
         type="button"
         className={styles["linha-principal"]}
         onClick={() => onAbrir(item)}
-        aria-label={`Ver detalhes de ${item.descricao}`}
+        aria-label={t("movimentacoes.verDetalhes", { descricao: item.descricao })}
       >
         <span className={`${styles["linha-icone"]} ${receita ? styles["linha-icone-entrada"] : ""}`}>
           <Icone categoria={item.categoria} />
@@ -98,18 +107,18 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
             {item.recorrenciaId && (
               <span
                 className={g["gastos-selo-recorrente"]}
-                title={`${receita ? "Receita recorrente" : "Gasto recorrente"} (repete todo mês)`}
+                title={receita ? t("movimentacoes.recorrenteReceitaTitulo") : t("movimentacoes.recorrenteGastoTitulo")}
               >
                 <Repeat size={13} aria-hidden="true" />
-                <span className={g["gastos-sr-only"]}>Recorrente</span>
+                <span className={g["gastos-sr-only"]}>{t("movimentacoes.recorrente")}</span>
               </span>
             )}
             {item.projetado && (
               <span
                 className={g["gastos-selo-previsto"]}
-                title="Lançamento previsto: ainda não aconteceu"
+                title={t("movimentacoes.previstoTitulo")}
               >
-                Previsto
+                {t("movimentacoes.previsto")}
               </span>
             )}
             {(mostrarData || item.projetado) && (
@@ -117,9 +126,9 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
             )}
             {/* No celular o botão de comentário some; este selo avisa que existe um. */}
             {item.comentario && !item.projetado && (
-              <span className={styles["linha-selo-comentario"]} title="Tem comentário">
+              <span className={styles["linha-selo-comentario"]} title={t("movimentacoes.temComentario")}>
                 <MessageSquareText size={12} aria-hidden="true" />
-                <span className={g["gastos-sr-only"]}>Tem comentário</span>
+                <span className={g["gastos-sr-only"]}>{t("movimentacoes.temComentario")}</span>
               </span>
             )}
             </span>
@@ -140,7 +149,7 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
             type="button"
             className={g["gastos-botao-comentario"]}
             onClick={() => onComentario(item)}
-            aria-label={`Ver comentário de ${item.descricao}`}
+            aria-label={t("movimentacoes.verComentario", { descricao: item.descricao })}
             title={item.comentario}
           >
             <MessageSquareText size={16} aria-hidden="true" />
@@ -153,8 +162,8 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
             type="button"
             className={g["gastos-botao-icone"]}
             onClick={() => onEditar(item)}
-            aria-label={`Editar ${nomeTipo} ${item.descricao}`}
-            title="Editar"
+            aria-label={t("movimentacoes.editarItem", { tipo: nomeTipo, descricao: item.descricao })}
+            title={t("comum.editar")}
           >
             <Pencil size={16} aria-hidden="true" />
           </button>
@@ -164,8 +173,8 @@ function Linha({ item, indice, mostrarData, saindo, onAbrir, onEditar, onExcluir
           type="button"
           className={`${g["gastos-botao-icone"]} ${g["gastos-botao-excluir"]}`}
           onClick={() => onExcluir(item)}
-          aria-label={`Excluir ${nomeTipo} ${item.descricao}`}
-          title={item.projetado ? "Remover recorrência" : "Excluir"}
+          aria-label={t("movimentacoes.excluirItem", { tipo: nomeTipo, descricao: item.descricao })}
+          title={item.projetado ? t("movimentacoes.removerRecorrencia") : t("comum.excluir")}
         >
           <Trash2 size={16} aria-hidden="true" />
         </button>
@@ -189,6 +198,8 @@ export default function ListaMovimentacoes({
   onLimparFiltros,
   mesExtenso,
 }) {
+  const { t } = useTranslation();
+
   if (carregando) {
     return (
       <div className={g["gastos-esqueleto-lista"]} aria-busy="true">
@@ -205,10 +216,9 @@ export default function ListaMovimentacoes({
         <span className={g["gastos-vazio-icone"]} aria-hidden="true">
           🧾
         </span>
-        <h3>Nenhuma movimentação neste mês</h3>
+        <h3>{t("movimentacoes.semMovimentacoesMes")}</h3>
         <p className="texto-secundario">
-          Não há gastos nem receitas em {mesExtenso}. Clique em “Nova movimentação” para registrar a
-          primeira.
+          {t("movimentacoes.semMovimentacoesMesDica", { mes: mesExtenso })}
         </p>
       </div>
     );
@@ -218,12 +228,12 @@ export default function ListaMovimentacoes({
     return (
       <div className={g["gastos-vazio"]}>
         <SearchX size={36} aria-hidden="true" className={g["gastos-vazio-svg"]} />
-        <h3>Nenhuma movimentação encontrada</h3>
+        <h3>{t("movimentacoes.nenhumaEncontrada")}</h3>
         <p className="texto-secundario">
-          Nenhuma movimentação de {mesExtenso} combina com os filtros aplicados.
+          {t("movimentacoes.nenhumaEncontradaDica", { mes: mesExtenso })}
         </p>
         <button type="button" className="btn btn-secundario" onClick={onLimparFiltros}>
-          Limpar filtros
+          {t("movimentacoes.limparFiltros")}
         </button>
       </div>
     );
@@ -241,45 +251,50 @@ export default function ListaMovimentacoes({
 
   return (
     <>
-      <BarraOrdenacao ordenacao={ordenacao} onOrdenar={onOrdenar} />
+      <BarraOrdenacao ordenacao={ordenacao} onOrdenar={onOrdenar} t={t} />
 
       <div className={styles.lista}>
-        {grupos.map((grupo) => (
-          <section key={grupo.chave} aria-label={grupo.rotulo ?? "Movimentações"}>
-            {grupo.rotulo && (
-              <div className={styles.dia}>
-                <span>{grupo.rotulo}</span>
-                <span>{comSinal(grupo.total)}</span>
-              </div>
-            )}
-            <ul className={styles["dia-itens"]}>
-              {grupo.itens.map((item) => (
-                <Linha
-                  key={item.chave}
-                  item={item}
-                  indice={indice++}
-                  mostrarData={!porDia}
-                  saindo={removendo.has(item.chave)}
-                  onAbrir={onAbrir}
-                  onEditar={onEditar}
-                  onExcluir={onExcluir}
-                  onComentario={onComentario}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {grupos.map((grupo) => {
+          const rotulo = rotuloGrupo(grupo, t);
+          const temCabecalho = grupo.previsto || grupo.rotulo;
+          return (
+            <section key={grupo.chave} aria-label={rotulo}>
+              {temCabecalho && (
+                <div className={styles.dia}>
+                  <span>{rotulo}</span>
+                  <span>{comSinal(grupo.total)}</span>
+                </div>
+              )}
+              <ul className={styles["dia-itens"]}>
+                {grupo.itens.map((item) => (
+                  <Linha
+                    key={item.chave}
+                    item={item}
+                    indice={indice++}
+                    mostrarData={!porDia}
+                    saindo={removendo.has(item.chave)}
+                    onAbrir={onAbrir}
+                    onEditar={onEditar}
+                    onExcluir={onExcluir}
+                    onComentario={onComentario}
+                    t={t}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
 
       <footer className={`${g["gastos-rodape"]} ${styles.rodape}`}>
         <span className="texto-secundario texto-pequeno" aria-live="polite">
           {filtrando
-            ? `${itens.length} de ${quantidadeDoMes} ${plural(quantidadeDoMes, "movimentação", "movimentações")}`
-            : `${itens.length} ${plural(itens.length, "movimentação", "movimentações")}`}
+            ? t("movimentacoes.contagemFiltrada", { count: itens.length, total: quantidadeDoMes })
+            : t("movimentacoes.contagem", { count: itens.length })}
         </span>
 
         <span className={g["gastos-total"]}>
-          {filtrando ? "Total filtrado:" : "Total:"}{" "}
+          {filtrando ? t("movimentacoes.totalFiltrado") : t("movimentacoes.total")}{" "}
           <strong className={styles["valor-entrada"]}>+ {formatarMoeda(entradas)}</strong>
           {" · "}
           <strong className={styles["valor-saida"]}>− {formatarMoeda(saidas)}</strong>

@@ -1,4 +1,5 @@
 import { useEffect, useId } from "react";
+import { useTranslation } from "react-i18next";
 import { MessageSquareText, Pencil, Repeat, Trash2, X } from "lucide-react";
 
 import { formatarData, formatarMoeda } from "../../utils/Gastosutils";
@@ -20,6 +21,7 @@ export default function PainelMovimentacao({
   onComentario,
   onExcluir,
 }) {
+  const { t } = useTranslation();
   const idTitulo = useId();
   const receita = item.tipo === TIPO_RECEITA;
   const Icone = receita ? IconeReceita : IconeGasto;
@@ -43,13 +45,13 @@ export default function PainelMovimentacao({
       <aside className={styles.painel} role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
         <div className={styles["painel-topo"]}>
           <span className={`${styles["painel-tipo"]} ${receita ? styles["painel-tipo-entrada"] : ""}`}>
-            {receita ? "Receita" : "Gasto"}
+            {receita ? t("movimentacoes.receita") : t("movimentacoes.gasto")}
           </span>
           <button
             type="button"
             className={styles["painel-fechar"]}
             onClick={onFechar}
-            aria-label="Fechar"
+            aria-label={t("comum.fechar")}
             autoFocus
           >
             <X size={20} aria-hidden="true" />
@@ -73,33 +75,31 @@ export default function PainelMovimentacao({
         </div>
 
         {item.projetado && (
-          <p className="mensagem mensagem-info">
-            Lançamento previsto: ainda não aconteceu. Ele vem de uma recorrência e só pode ser removido.
-          </p>
+          <p className="mensagem mensagem-info">{t("movimentacoes.previstoAviso")}</p>
         )}
 
         <dl className={styles["painel-dados"]}>
           <div>
-            <dt>Categoria</dt>
+            <dt>{t("movimentacoes.categoria")}</dt>
             <dd>{item.categoria}</dd>
           </div>
           <div>
-            <dt>Carteira</dt>
+            <dt>{t("movimentacoes.carteira")}</dt>
             <dd>{item.carteira}</dd>
           </div>
           <div>
-            <dt>Data</dt>
+            <dt>{t("movimentacoes.data")}</dt>
             <dd>{formatarData(item.data)}</dd>
           </div>
           <div>
-            <dt>Repetição</dt>
+            <dt>{t("movimentacoes.repeticao")}</dt>
             <dd>
               {item.recorrenciaId ? (
                 <span className={styles["painel-recorrente"]}>
-                  <Repeat size={14} aria-hidden="true" /> Repete todo mês
+                  <Repeat size={14} aria-hidden="true" /> {t("movimentacoes.repeteTodoMes")}
                 </span>
               ) : (
-                "Não repete"
+                t("movimentacoes.naoRepete")
               )}
             </dd>
           </div>
@@ -107,11 +107,11 @@ export default function PainelMovimentacao({
 
         {!item.projetado && (
           <section className={styles["painel-comentario"]}>
-            <h3>Comentário</h3>
+            <h3>{t("movimentacoes.comentario")}</h3>
             {item.comentario ? (
               <p>{item.comentario}</p>
             ) : (
-              <p className="texto-secundario">Nenhum comentário.</p>
+              <p className="texto-secundario">{t("movimentacoes.semComentario")}</p>
             )}
           </section>
         )}
@@ -121,11 +121,13 @@ export default function PainelMovimentacao({
             <>
               <button type="button" className="btn btn-primario" onClick={() => onEditar(item)}>
                 <Pencil size={16} aria-hidden="true" />
-                Editar
+                {t("comum.editar")}
               </button>
               <button type="button" className="btn btn-secundario" onClick={() => onComentario(item)}>
                 <MessageSquareText size={16} aria-hidden="true" />
-                {item.comentario ? "Editar comentário" : "Adicionar comentário"}
+                {item.comentario
+                  ? t("movimentacoes.editarComentario")
+                  : t("movimentacoes.adicionarComentario")}
               </button>
             </>
           )}
@@ -135,7 +137,7 @@ export default function PainelMovimentacao({
             onClick={() => onExcluir(item)}
           >
             <Trash2 size={16} aria-hidden="true" />
-            {item.projetado ? "Remover recorrência" : "Excluir"}
+            {item.projetado ? t("movimentacoes.removerRecorrencia") : t("comum.excluir")}
           </button>
         </div>
       </aside>

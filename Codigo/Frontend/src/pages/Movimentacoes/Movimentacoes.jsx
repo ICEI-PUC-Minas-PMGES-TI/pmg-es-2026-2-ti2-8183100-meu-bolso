@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat, Settings2 } from "lucide-react";
 
 import gastosService from "../../service/gastosService";
@@ -32,6 +33,7 @@ import {
   unificar,
 } from "../../utils/Movimentacoesutils";
 import { useCategorias } from "../../service/categoriasService";
+import { localeAtual } from "../../utils/localizacao";
 import { CATEGORIAS as CATEGORIAS_GASTO } from "../Gastos/Constantes";
 import { CATEGORIAS as CATEGORIAS_RECEITA } from "../Receitas/Constantes";
 
@@ -63,16 +65,16 @@ function visaoDaUrl(parametro) {
   return Object.values(VISOES).includes(parametro) ? parametro : VISOES.tudo;
 }
 
-function SeletorTipo({ tipo, onTrocar }) {
+function SeletorTipo({ tipo, onTrocar, t }) {
   return (
-    <div className={styles.segmento} role="group" aria-label="Tipo da movimentação">
+    <div className={styles.segmento} role="group" aria-label={t("movimentacoes.tipoMovimentacao")}>
       <button
         type="button"
         className={tipo === TIPO_GASTO ? styles["segmento-ativo"] : ""}
         aria-pressed={tipo === TIPO_GASTO}
         onClick={() => onTrocar(TIPO_GASTO)}
       >
-        Gasto
+        {t("movimentacoes.gasto")}
       </button>
       <button
         type="button"
@@ -80,13 +82,14 @@ function SeletorTipo({ tipo, onTrocar }) {
         aria-pressed={tipo === TIPO_RECEITA}
         onClick={() => onTrocar(TIPO_RECEITA)}
       >
-        Receita
+        {t("movimentacoes.receita")}
       </button>
     </div>
   );
 }
 
 export default function Movimentacoes() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const visao = visaoDaUrl(searchParams.get("tipo"));
 
@@ -136,9 +139,9 @@ export default function Movimentacoes() {
       setDadosReceitas(receitas);
       setErro("");
     } catch (e) {
-      setErro(e.message || "Não foi possível carregar as movimentações.");
+      setErro(e.message || t("movimentacoes.erroCarregar"));
     }
-  }, []);
+  }, [t]);
 
   // Carga inicial. O "ativo" evita atualizar o estado se a página for fechada
   // antes da resposta (e o disparo duplicado do StrictMode em desenvolvimento).
@@ -152,12 +155,12 @@ export default function Movimentacoes() {
         setErro("");
       })
       .catch((e) => {
-        if (ativo) setErro(e.message || "Não foi possível carregar as movimentações.");
+        if (ativo) setErro(e.message || t("movimentacoes.erroCarregar"));
       });
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [t]);
 
   // Contas da carteira para os selects (gasto e receita só entram se houver conta).
   useEffect(() => {
@@ -277,7 +280,7 @@ export default function Movimentacoes() {
     for (const categoria of [...base, ...doMes]) {
       if (!porNome.has(categoria.nome)) porNome.set(categoria.nome, categoria);
     }
-    return [...porNome.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    return [...porNome.values()].sort((a, b) => a.nome.localeCompare(b.nome, localeAtual()));
   }, [bibliotecaGasto, bibliotecaReceita, movimentacoesDoMes, visao]);
 
   const movimentacoesVisiveis = useMemo(
@@ -374,9 +377,12 @@ export default function Movimentacoes() {
     // Recorrente (real ou projetado): escolher entre só este mês ou sempre.
     if (item.recorrenciaId) {
       const soEsteMes = window.confirm(
-        `"${item.descricao}" é ${receita ? "uma receita recorrente" : "um gasto recorrente"}.\n\n` +
-          "Clique em OK para remover a recorrência APENAS neste mês.\n" +
-          "Clique em Cancelar para escolher remover de todos os meses.",
+        t("movimentacoes.confirmarRecorrenteSoEsteMes", {
+          descricao: item.descricao,
+          tipo: receita
+            ? t("movimentacoes.recorrenteReceita")
+            : t("movimentacoes.recorrenteGasto"),
+        }),
       );
 
       if (soEsteMes) {
@@ -387,10 +393,9 @@ export default function Movimentacoes() {
       }
 
       const paraSempre = window.confirm(
-        `Remover a recorrência de "${item.descricao}" para SEMPRE?\n\n` +
-          `Os próximos meses deixam de ser lançados. ${
-            receita ? "As receitas já lançadas continuam" : "Os gastos já lançados continuam"
-          } na lista.`,
+        receita
+          ? t("movimentacoes.confirmarRecorrenteSempreReceita", { descricao: item.descricao })
+          : t("movimentacoes.confirmarRecorrenteSempreGasto", { descricao: item.descricao }),
       );
       if (!paraSempre) return;
 
@@ -398,7 +403,7 @@ export default function Movimentacoes() {
       return;
     }
 
-    if (!window.confirm(`Deseja excluir "${item.descricao}"?`)) return;
+    if (!window.confirm(t("movimentacoes.confirmarExcluir", { descricao: item.descricao }))) return;
 
     await removerComAnimacao(item, () =>
       receita ? receitasService.excluirReceita(item.id) : gastosService.excluirGasto(item.id),
@@ -415,7 +420,7 @@ export default function Movimentacoes() {
       await acao();
       await carregar();
     } catch (e) {
-      setErro(e.message || "Não foi possível excluir a movimentação.");
+      setErro(e.message || t("movimentacoes.erroExcluir"));
     } finally {
       setRemovendo((atual) => {
         const proximo = new Set(atual);
@@ -448,6 +453,7 @@ export default function Movimentacoes() {
     const seletor = editando ? undefined : (
       <SeletorTipo
         tipo={natureza}
+        t={t}
         onTrocar={(nova) => {
           if (nova === natureza) return;
           setModal({
@@ -479,17 +485,23 @@ export default function Movimentacoes() {
     <section className={g["gastos-pagina"]}>
       <header className={g["gastos-topo"]}>
         <div>
-          <h1 className={g["gastos-titulo"]}>Movimentações</h1>
-          <p className={g["gastos-subtitulo"]}>Tudo o que entrou e saiu em {mesExtenso}</p>
+          <h1 className={g["gastos-titulo"]}>{t("movimentacoes.titulo")}</h1>
+          <p className={g["gastos-subtitulo"]}>
+            {t("movimentacoes.subtitulo", { mes: mesExtenso })}
+          </p>
         </div>
 
         <div className={g["gastos-topo-acoes"]}>
-          <div className={g["gastos-seletor-mes"]} role="group" aria-label="Selecionar mês">
+          <div
+            className={g["gastos-seletor-mes"]}
+            role="group"
+            aria-label={t("movimentacoes.selecionarMes")}
+          >
             <button
               type="button"
               className={g["gastos-seletor-botao"]}
               onClick={() => irParaMes(mudarMes(mesSelecionado, -1))}
-              aria-label="Mês anterior"
+              aria-label={t("movimentacoes.mesAnterior")}
             >
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
@@ -500,7 +512,7 @@ export default function Movimentacoes() {
               type="button"
               className={g["gastos-seletor-botao"]}
               onClick={() => irParaMes(mudarMes(mesSelecionado, 1))}
-              aria-label="Próximo mês"
+              aria-label={t("movimentacoes.proximoMes")}
             >
               <ChevronRight size={20} aria-hidden="true" />
             </button>
@@ -516,7 +528,7 @@ export default function Movimentacoes() {
               aria-expanded={menuRecorrentes}
             >
               <Repeat size={16} aria-hidden="true" />
-              Recorrentes
+              {t("movimentacoes.recorrentes")}
               {recorrenciasAtivas > 0 && (
                 <span className={g["gastos-contagem"]}>{recorrenciasAtivas}</span>
               )}
@@ -526,11 +538,11 @@ export default function Movimentacoes() {
             {menuRecorrentes && (
               <div className={styles["menu-recorrentes-lista"]} role="menu">
                 <button type="button" role="menuitem" onClick={() => abrirRecorrencias(TIPO_GASTO)}>
-                  Gastos recorrentes
+                  {t("movimentacoes.gastosRecorrentes")}
                   <span className={g["gastos-contagem"]}>{recorrenciasGastosAtivas}</span>
                 </button>
                 <button type="button" role="menuitem" onClick={() => abrirRecorrencias(TIPO_RECEITA)}>
-                  Receitas recorrentes
+                  {t("movimentacoes.receitasRecorrentes")}
                   <span className={g["gastos-contagem"]}>{recorrenciasReceitasAtivas}</span>
                 </button>
               </div>
@@ -544,7 +556,7 @@ export default function Movimentacoes() {
             disabled={!dados}
           >
             <Plus size={16} aria-hidden="true" />
-            Nova movimentação
+            {t("movimentacoes.novaMovimentacao")}
           </button>
         </div>
       </header>
@@ -553,7 +565,7 @@ export default function Movimentacoes() {
         <div className={`mensagem mensagem-erro ${g["gastos-erro-banner"]}`} role="alert">
           <span>{erro}</span>
           <button type="button" className="btn btn-secundario" onClick={carregar}>
-            Tentar novamente
+            {t("comum.tentarNovamente")}
           </button>
         </div>
       )}
@@ -618,7 +630,7 @@ export default function Movimentacoes() {
               />
 
               <div className={styles.categorias}>
-                <div className={styles.abas} role="tablist" aria-label="Categorias por tipo">
+                <div className={styles.abas} role="tablist" aria-label={t("movimentacoes.categoriasPorTipo")}>
                   <button
                     type="button"
                     role="tab"
@@ -626,7 +638,7 @@ export default function Movimentacoes() {
                     className={abaCategorias === TIPO_GASTO ? styles["aba-ativa"] : ""}
                     onClick={() => setAbaCategorias(TIPO_GASTO)}
                   >
-                    Saídas
+                    {t("movimentacoes.saidas")}
                   </button>
                   <button
                     type="button"
@@ -635,7 +647,7 @@ export default function Movimentacoes() {
                     className={abaCategorias === TIPO_RECEITA ? styles["aba-ativa"] : ""}
                     onClick={() => setAbaCategorias(TIPO_RECEITA)}
                   >
-                    Entradas
+                    {t("movimentacoes.entradas")}
                   </button>
                 </div>
 
@@ -648,7 +660,7 @@ export default function Movimentacoes() {
                     acao={
                       <Link to="/categorias" className={styles["link-gerenciar"]}>
                         <Settings2 size={14} aria-hidden="true" />
-                        Gerenciar
+                        {t("movimentacoes.gerenciar")}
                       </Link>
                     }
                   />
@@ -661,7 +673,7 @@ export default function Movimentacoes() {
                     acao={
                       <Link to="/categorias?tipo=receita" className={styles["link-gerenciar"]}>
                         <Settings2 size={14} aria-hidden="true" />
-                        Gerenciar
+                        {t("movimentacoes.gerenciar")}
                       </Link>
                     }
                   />
