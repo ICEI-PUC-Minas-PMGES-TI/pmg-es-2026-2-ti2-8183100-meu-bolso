@@ -37,7 +37,13 @@ public final class MetaDtos {
         Integer horizonteMeses,
         Boolean minimoAutomatico,
         @DecimalMin(value = "0.01", message = "O valor mínimo deve ser maior que zero.") BigDecimal valorMinimo,
-        @DecimalMin(value = "0.01", message = "O custo mensal deve ser maior que zero.") BigDecimal custoMensalInformado
+        @DecimalMin(value = "0.01", message = "O custo mensal deve ser maior que zero.") BigDecimal custoMensalInformado,
+        // Cor da árvore. Opcional: ausente não altera a cor atual; valor fora da
+        // lista é rejeitado com 400 (valida no MetaController).
+        @Pattern(regexp = "rosa|branca|amarela|verde", message = "Cor da árvore inválida.") String corArvore,
+        // Se a meta é um investimento. Opcional: ausente não altera o valor
+        // atual (null = usuário nunca escolheu).
+        Boolean investimento
     ) {}
 
     /**
@@ -62,7 +68,24 @@ public final class MetaDtos {
         String nivel,
         BigDecimal mesesCobertos,
         BigDecimal custoMensal,
-        String baseCalculo
+        String baseCalculo,
+        String corArvore,
+        Boolean investimento,
+        Instant criadaEm,
+        Instant concluidaEm
+    ) {}
+
+    /**
+     * Conquista (meta concluída) devolvida pela API, da mais recente para a
+     * mais antiga. Guarda uma cópia dos dados da meta no momento da conclusão.
+     */
+    public record ConquistaResponse(
+        String metaId,
+        String nome,
+        BigDecimal valor,
+        String corArvore,
+        Instant criadaEm,
+        Instant concluidaEm
     ) {}
 
     /**

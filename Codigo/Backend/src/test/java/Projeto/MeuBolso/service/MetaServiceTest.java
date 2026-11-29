@@ -11,9 +11,13 @@ import static org.mockito.Mockito.when;
 
 import Projeto.MeuBolso.model.Meta;
 import Projeto.MeuBolso.model.MovimentacaoMeta;
+import Projeto.MeuBolso.repository.ConquistaRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,13 +42,18 @@ class MetaServiceTest {
     @Mock
     CarteiraService carteiraService;
 
+    @Mock
+    ConquistaRepository conquistaRepository;
+
     MetaService service;
 
     Meta meta;
 
     @BeforeEach
     void preparar() {
-        service = new MetaService(metaRepository, movimentacaoRepository, carteiraService);
+        Clock clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC);
+        service = new MetaService(metaRepository, movimentacaoRepository,
+            conquistaRepository, carteiraService, clock);
         meta = new Meta(USUARIO, "Viagem", new BigDecimal("1000"), null, "alta");
         meta.setId(META_ID);
         meta.setValorAtual(new BigDecimal("100"));

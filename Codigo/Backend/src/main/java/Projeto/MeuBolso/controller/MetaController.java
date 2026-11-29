@@ -4,10 +4,12 @@ import Projeto.MeuBolso.model.Meta;
 import Projeto.MeuBolso.model.MetaDtos.MetaRequest;
 import Projeto.MeuBolso.model.MetaDtos.MetaResponse;
 import Projeto.MeuBolso.model.MetaDtos.MovimentacaoAplicadaResponse;
+import Projeto.MeuBolso.model.MetaDtos.ConquistaResponse;
 import Projeto.MeuBolso.model.MetaDtos.MovimentacaoRequest;
 import Projeto.MeuBolso.model.MetaDtos.MovimentacaoResponse;
 import Projeto.MeuBolso.model.MovimentacaoMeta;
 import Projeto.MeuBolso.model.Usuario;
+import Projeto.MeuBolso.repository.ConquistaRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
 import Projeto.MeuBolso.repository.UsuarioRepository;
@@ -16,6 +18,8 @@ import Projeto.MeuBolso.service.ReservaService;
 
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,19 +42,25 @@ public class MetaController {
     private final MetaRepository metaRepository;
     private final UsuarioRepository usuarioRepository;
     private final MovimentacaoMetaRepository movimentacaoRepository;
+    private final ConquistaRepository conquistaRepository;
     private final MetaService metaService;
     private final ReservaService reservaService;
+    private final Clock clock;
 
     public MetaController(MetaRepository metaRepository,
                           UsuarioRepository usuarioRepository,
                           MovimentacaoMetaRepository movimentacaoRepository,
+                          ConquistaRepository conquistaRepository,
                           MetaService metaService,
-                          ReservaService reservaService) {
+                          ReservaService reservaService,
+                          Clock clock) {
         this.metaRepository = metaRepository;
         this.usuarioRepository = usuarioRepository;
         this.movimentacaoRepository = movimentacaoRepository;
+        this.conquistaRepository = conquistaRepository;
         this.metaService = metaService;
         this.reservaService = reservaService;
+        this.clock = clock;
     }
 
     // Lista todas as metas do usuário autenticado.
@@ -58,8 +68,23 @@ public class MetaController {
     @GetMapping
     public List<MetaResponse> listar(Authentication authentication) {
         String usuarioId = usuarioAutenticado(authentication).getId();
+        // Conclui metas antigas já em 100% sem concluidaEm antes de responder.
+        metaService.concluirPendentes(usuarioId);
         return metaRepository.findByUsuarioId(usuarioId).stream()
             .map(m -> paraResponse(usuarioId, m))
+            .toList();
+    }
+
+    // Lista as conquistas (metas concluídas) do usuário, da mais recente para
+    // a mais antiga. Conclui pendentes antes, para o histórico ficar completo.
+    @GetMapping("/conquistas")
+    public List<ConquistaResponse> conquistas(Authentication authentication) {
+        String usuarioId = usuarioAutenticado(authentication).getId();
+        metaService.concluirPendentes(usuarioId);
+        return conquistaRepository.findByUsuarioIdOrderByConcluidaEmDesc(usuarioId).stream()
+            .map(c -> new ConquistaResponse(
+                c.getMetaId(), c.getNome(), c.getValor(), c.getCorArvore(),
+                c.getCriadaEm(), c.getConcluidaEm()))
             .toList();
     }
 
@@ -90,9 +115,19 @@ public class MetaController {
 
         Meta meta = new Meta(usuarioId, request.nome().trim(), null, null, request.prioridade());
         meta.setTipo(reserva ? Meta.TIPO_RESERVA : Meta.TIPO_OBJETIVO);
+        meta.setCriadaEm(Instant.now(clock)); // data de criação só para metas novas
+        // Cor: ausente usa o padrão (null -> "rosa" na resposta); valor fora da
+        // lista já foi barrado (400) pela validação do DTO.
+        if (request.corArvore() != null) meta.setCorArvore(request.corArvore());
+        // Investimento: ausente mantém o valor atual (null numa meta nova).
+        if (request.investimento() != null) meta.setInvestimento(request.investimento());
         aplicarDados(meta, request);
 
+        // Pode já nascer concluída se o alvo for atingível (não é o caso normal,
+        // mas mantém a regra válida em todo caminho que salva meta).
+        metaService.marcarConclusaoSeAtingiu(meta);
         Meta salva = metaRepository.save(meta);
+        metaService.registrarConquista(salva);
         return ResponseEntity.status(HttpStatus.CREATED).body(paraResponse(usuarioId, salva));
     }
 
@@ -108,9 +143,23 @@ public class MetaController {
 
         meta.setNome(request.nome().trim());
         meta.setPrioridade(request.prioridade());
+        // Cor só muda se enviada; não enviar preserva a cor atual. Meta já
+        // concluída não troca de cor (congela o visual da conquista).
+        if (request.corArvore() != null && meta.getConcluidaEm() == null) {
+            meta.setCorArvore(request.corArvore());
+        }
+        // Investimento: ausente preserva o valor atual; pode ser alterado mesmo
+        // com a meta concluída.
+        if (request.investimento() != null) {
+            meta.setInvestimento(request.investimento());
+        }
         aplicarDados(meta, request);
 
-        return paraResponse(usuarioId, metaRepository.save(meta));
+        // Editar pode reduzir o valorAlvo e fazer a meta atingir o alvo.
+        metaService.marcarConclusaoSeAtingiu(meta);
+        Meta salva = metaRepository.save(meta);
+        metaService.registrarConquista(salva);
+        return paraResponse(usuarioId, salva);
     }
 
     // Exclui uma meta do usuário (e o histórico de movimentações dela).
@@ -228,7 +277,8 @@ public class MetaController {
         if (!m.isReserva()) {
             return new MetaResponse(
                 m.getId(), m.getNome(), m.getValorAlvo(), m.getValorAtual(), m.getPrazo(), m.getPrioridade(),
-                Meta.TIPO_OBJETIVO, null, null, null, null, null, null, null, null);
+                Meta.TIPO_OBJETIVO, null, null, null, null, null, null, null, null,
+                m.corArvoreEfetiva(), m.getInvestimento(), m.getCriadaEm(), m.getConcluidaEm());
         }
         ReservaService.Situacao s = reservaService.situacao(usuarioId, m);
         return new MetaResponse(
@@ -241,7 +291,8 @@ public class MetaController {
             s.nivel(),
             s.mesesCobertos(),
             s.custoMensal(),
-            s.base());
+            s.base(),
+            m.corArvoreEfetiva(), m.getInvestimento(), m.getCriadaEm(), m.getConcluidaEm());
     }
 
     private static MovimentacaoResponse paraResponse(MovimentacaoMeta m) {
