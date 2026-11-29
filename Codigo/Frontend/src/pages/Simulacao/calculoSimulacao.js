@@ -68,6 +68,34 @@ function calcularParcela(valor, nParcelas, taxaPercentual) {
   return (valor * i) / (1 - Math.pow(1 + i, -nParcelas));
 }
 
+// Jornada mensal de referência (44h/semana ≈ 220h/mês, padrão CLT).
+// Usada para traduzir o orçamento do mês em "valor por hora".
+export const HORAS_TRABALHO_MES = 220;
+
+// Quantas horas de trabalho uma compra custa, a partir do orçamento
+// mensal do usuário. valorPorHora = orçamento / horas do mês.
+// Retorna null quando não dá para calcular (sem orçamento definido).
+export function calcularHorasDeTrabalho(valor, orcamentoMensal) {
+  const orcamento = Number(orcamentoMensal) || 0;
+  if (orcamento <= 0) return null;
+
+  const valorPorHora = orcamento / HORAS_TRABALHO_MES;
+  if (valorPorHora <= 0) return null;
+
+  return (Number(valor) || 0) / valorPorHora;
+}
+
+// Formata as horas em algo legível: "12h", "1h30" ou "45min".
+export function formatarHoras(horas) {
+  if (horas == null) return "—";
+  const totalMin = Math.round(horas * 60);
+  if (totalMin < 60) return `${totalMin}min`;
+
+  const h = Math.floor(totalMin / 60);
+  const min = totalMin % 60;
+  return min === 0 ? `${h}h` : `${h}h${String(min).padStart(2, "0")}`;
+}
+
 // Calcula o impacto da compra no saldo e nas metas, sem persistir nada.
 //
 // `entrada`: { valor (number), forma ("avista"|"parcelado"), parcelas (number),
@@ -78,7 +106,15 @@ function calcularParcela(valor, nParcelas, taxaPercentual) {
 //  - parcelado: desconta apenas o valor de UMA parcela (impacto imediato),
 //    pois as demais caem nos meses seguintes. Com juros, a parcela é
 //    calculada pela Tabela Price e o total pago fica maior que o à vista.
-export function simular({ valor, forma, parcelas, juros, saldoAtual, metas }) {
+export function simular({
+  valor,
+  forma,
+  parcelas,
+  juros,
+  saldoAtual,
+  metas,
+  orcamentoMensal,
+}) {
   const parcelado = forma === "parcelado";
   const nParcelas = parcelado ? Math.max(Number(parcelas) || 1, 1) : 1;
   const taxaJuros = parcelado ? Number(converterValor(juros)) || 0 : 0;
@@ -90,6 +126,10 @@ export function simular({ valor, forma, parcelas, juros, saldoAtual, metas }) {
   // Total efetivamente pago e quanto disso foi juros.
   const valorTotal = parcelado ? valorParcela * nParcelas : valor;
   const totalJuros = valorTotal - valor;
+
+  // Quanto de trabalho a compra custa, com base no orçamento do mês.
+  // Usa o total pago (com juros), que é o custo real da compra.
+  const horasDeTrabalho = calcularHorasDeTrabalho(valorTotal, orcamentoMensal);
 
   const impactoImediato = valorParcela; // sai do saldo agora
   const saldoDepois = saldoAtual - impactoImediato;
@@ -120,6 +160,7 @@ export function simular({ valor, forma, parcelas, juros, saldoAtual, metas }) {
     valorTotal,
     totalJuros,
     temJuros: totalJuros > 0.005,
+    horasDeTrabalho,
     saldoAntes: saldoAtual,
     saldoDepois,
     saldoNegativo: saldoDepois < 0,
