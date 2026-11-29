@@ -15,6 +15,7 @@ import {
 import ModalNovaMeta from "../../components/ModalNovaMeta/ModalNovaMeta";
 import ModalMovimentarMeta from "../../components/ModalMovimentarMeta/ModalMovimentarMeta";
 import ModalConclusaoMeta from "../../components/ModalConclusaoMeta/ModalConclusaoMeta";
+import ModalExcluirMeta from "../../components/ModalExcluirMeta/ModalExcluirMeta";
 import PainelDetalhesMeta from "../../components/PainelDetalhesMeta/PainelDetalhesMeta";
 import CardReserva from "../../components/ReservaEmergencia/CardReserva";
 import ConviteReserva from "../../components/ReservaEmergencia/ConviteReserva";
@@ -420,23 +421,55 @@ function Metas() {
     }
   }
 
-  // Exclui a meta no back-end, limpa o histórico local e fecha o painel.
+  // Remove a meta do estado local (lista, histórico e painel aberto).
+  function removerMetaDoEstado(metaId) {
+    setMetas((lista) => lista.filter((m) => m._id !== metaId));
+    setMovimentacoesPorMeta((mapa) => {
+      const copia = { ...mapa };
+      delete copia[metaId];
+      return copia;
+    });
+    setMetaSelecionada((atual) => (atual && atual._id === metaId ? null : atual));
+  }
+
+  // Meta em processo de exclusão que ainda tem dinheiro guardado: abre o modal
+  // para escolher o destino do valor. `excluindoMeta` desabilita o modal.
+  const [metaParaExcluir, setMetaParaExcluir] = useState(null);
+  const [excluindoMeta, setExcluindoMeta] = useState(false);
+
+  // Ponto de entrada da exclusão. Se a meta ainda tem dinheiro guardado, abre
+  // o modal que pergunta o destino (devolver para conta ou registrar como
+  // gasto). Sem saldo, exclui direto. A reserva de emergência segue o mesmo
+  // caminho (também pode ter saldo).
   async function excluirMeta(meta) {
+    if (Number(meta.valorAtual ?? 0) > 0) {
+      setMetaParaExcluir(meta);
+      return;
+    }
     try {
       await excluirMetaApi(meta._id);
     } catch (e) {
       alert(e.message || "Não foi possível excluir a meta.");
       return;
     }
-    setMetas((lista) => lista.filter((m) => m._id !== meta._id));
-    setMovimentacoesPorMeta((mapa) => {
-      const copia = { ...mapa };
-      delete copia[meta._id];
-      return copia;
-    });
-    setMetaSelecionada((atual) =>
-      atual && atual._id === meta._id ? null : atual
-    );
+    removerMetaDoEstado(meta._id);
+  }
+
+  // Confirma a exclusão de uma meta com saldo, com o destino escolhido no
+  // modal. O back-end devolve o valor à conta ou registra como gasto e então
+  // exclui a meta. Em caso de devolução, o saldo da conta muda no servidor.
+  async function confirmarExclusao({ destino, carteiraId }) {
+    if (!metaParaExcluir) return;
+    setExcluindoMeta(true);
+    try {
+      await excluirMetaApi(metaParaExcluir._id, { destino, carteiraId });
+      removerMetaDoEstado(metaParaExcluir._id);
+      setMetaParaExcluir(null);
+    } catch (e) {
+      alert(e.message || "Não foi possível excluir a meta.");
+    } finally {
+      setExcluindoMeta(false);
+    }
   }
 
   // Resumo simples para os cartões de visão geral.
@@ -769,12 +802,10 @@ function Metas() {
                     type="button"
                     className="btn btn-secundario"
                     onClick={() => {
-                      const temSaldo = Number(meta.valorAtual ?? 0) > 0;
-                      if (temSaldo) {
-                        window.alert(
-                          `Esta meta ainda tem ${formatarMoeda(meta.valorAtual)} guardados. ` +
-                            "Retire o valor em Movimentar antes de excluí-la."
-                        );
+                      // Com saldo, excluirMeta abre o modal de destino do
+                      // dinheiro. Sem saldo, confirma e exclui direto.
+                      if (Number(meta.valorAtual ?? 0) > 0) {
+                        excluirMeta(meta);
                         return;
                       }
                       const confirmado = window.confirm(
@@ -834,6 +865,16 @@ function Metas() {
         ocupado={concluindoMeta}
         onConcluir={() => metaParabens && concluir(metaParabens)}
         onContinuar={() => setMetaParabens(null)}
+      />
+
+      {/* Exclusão de meta com saldo: escolher o destino do dinheiro guardado. */}
+      <ModalExcluirMeta
+        key={metaParaExcluir?._id ?? "sem-exclusao"}
+        aberto={Boolean(metaParaExcluir)}
+        meta={metaParaExcluir}
+        ocupado={excluindoMeta}
+        onFechar={() => setMetaParaExcluir(null)}
+        onConfirmar={confirmarExclusao}
       />
 
       {/* Painel lateral de detalhes da meta: resumo + movimentações.

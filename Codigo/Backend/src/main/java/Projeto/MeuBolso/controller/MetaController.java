@@ -160,22 +160,35 @@ public class MetaController {
     }
 
     // Exclui uma meta do usuário (e o histórico de movimentações dela).
-    // Meta com dinheiro guardado não pode ser excluída: o valor não volta para
-    // nenhuma conta, então ele sumiria. O usuário precisa retirar antes.
+    //
+    // Se a meta ainda tem dinheiro guardado, o cliente escolhe o destino via
+    // `destino`:
+    //   - "carteira": devolve o valor a uma conta (exige `carteiraId`);
+    //   - "gasto": registra o valor como um gasto (sem debitar conta).
+    // Sem `destino` e com saldo > 0, responde 409 (mantém a trava antiga: o
+    // dinheiro não pode simplesmente sumir). Saldo zero exclui direto.
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable String id, Authentication authentication) {
+    public ResponseEntity<Void> excluir(@PathVariable String id,
+                                        @RequestParam(required = false) String destino,
+                                        @RequestParam(required = false) String carteiraId,
+                                        Authentication authentication) {
         String usuarioId = usuarioAutenticado(authentication).getId();
 
         Meta meta = metaRepository.findByIdAndUsuarioId(id, usuarioId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
 
-        if (meta.getValorAtual() != null && meta.getValorAtual().signum() > 0) {
+        boolean temSaldo = meta.getValorAtual() != null && meta.getValorAtual().signum() > 0;
+
+        if (temSaldo && (destino == null || destino.isBlank())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "Retire o dinheiro guardado nesta meta antes de excluí-la.");
+                "Escolha o que fazer com o dinheiro guardado antes de excluir a meta.");
         }
 
-        metaRepository.delete(meta);
-        movimentacaoRepository.deleteByMetaIdAndUsuarioId(id, usuarioId);
+        MetaService.DestinoExclusao alvo = "gasto".equalsIgnoreCase(destino)
+            ? MetaService.DestinoExclusao.GASTO
+            : MetaService.DestinoExclusao.CARTEIRA;
+
+        metaService.excluirComDestino(usuarioId, id, alvo, carteiraId);
         return ResponseEntity.noContent().build();
     }
 

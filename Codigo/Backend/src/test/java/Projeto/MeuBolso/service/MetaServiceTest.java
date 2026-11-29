@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import Projeto.MeuBolso.model.Meta;
 import Projeto.MeuBolso.model.MovimentacaoMeta;
 import Projeto.MeuBolso.repository.ConquistaRepository;
+import Projeto.MeuBolso.repository.GastoRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
 import java.math.BigDecimal;
@@ -45,6 +46,9 @@ class MetaServiceTest {
     @Mock
     ConquistaRepository conquistaRepository;
 
+    @Mock
+    GastoRepository gastoRepository;
+
     MetaService service;
 
     Meta meta;
@@ -53,7 +57,7 @@ class MetaServiceTest {
     void preparar() {
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC);
         service = new MetaService(metaRepository, movimentacaoRepository,
-            conquistaRepository, carteiraService, clock);
+            conquistaRepository, gastoRepository, carteiraService, clock);
         meta = new Meta(USUARIO, "Viagem", new BigDecimal("1000"), null, "alta");
         meta.setId(META_ID);
         meta.setValorAtual(new BigDecimal("100"));
@@ -190,6 +194,98 @@ class MetaServiceTest {
             () -> service.concluirManualmente(USUARIO, META_ID));
         assertThat(e.getStatusCode().value()).isEqualTo(404);
         verifyNoInteractions(conquistaRepository);
+    }
+
+    @Test
+    void retiradaAbaixoDoAlvoDesconcluiEApagaAConquista() {
+        // Meta concluída (alvo 1000, valorAtual 1000, concluidaEm preenchido).
+        meta.setValorAtual(new BigDecimal("1000"));
+        meta.setConcluidaEm(Instant.parse("2026-01-01T12:00:00Z"));
+        metaExiste();
+        gravacaoOk();
+        BigDecimal valor = new BigDecimal("200"); // deixa em 800 (< 1000)
+        when(carteiraService.saldoDe(USUARIO, CONTA)).thenReturn(new BigDecimal("0"));
+        when(carteiraService.ajustarSaldo(USUARIO, CONTA, valor)).thenReturn(true);
+
+        var r = service.movimentar(USUARIO, META_ID, "retirada", valor, CONTA, null);
+
+        assertThat(r.meta().getValorAtual()).isEqualByComparingTo("800");
+        assertThat(r.meta().getConcluidaEm()).isNull(); // voltou a ativa
+        verify(conquistaRepository).deleteById(USUARIO + ":" + META_ID);
+    }
+
+    @Test
+    void retiradaQueMantemOAlvoNaoDesconclui() {
+        // Alvo 1000, valorAtual 1200, concluída. Retira 100 -> 1100 (>= alvo).
+        meta.setValorAtual(new BigDecimal("1200"));
+        meta.setConcluidaEm(Instant.parse("2026-01-01T12:00:00Z"));
+        metaExiste();
+        gravacaoOk();
+        BigDecimal valor = new BigDecimal("100");
+        when(carteiraService.saldoDe(USUARIO, CONTA)).thenReturn(new BigDecimal("0"));
+        when(carteiraService.ajustarSaldo(USUARIO, CONTA, valor)).thenReturn(true);
+
+        var r = service.movimentar(USUARIO, META_ID, "retirada", valor, CONTA, null);
+
+        assertThat(r.meta().getConcluidaEm()).isNotNull(); // segue concluída
+        verify(conquistaRepository, never()).deleteById(any());
+    }
+
+    // ---------- exclusão com destino do dinheiro ----------
+
+    @Test
+    void excluirDevolvendoParaCarteiraCreditaAContaEExclui() {
+        meta.setValorAtual(new BigDecimal("300"));
+        metaExiste();
+        when(carteiraService.saldoDe(USUARIO, CONTA)).thenReturn(new BigDecimal("0"));
+        when(carteiraService.ajustarSaldo(USUARIO, CONTA, new BigDecimal("300"))).thenReturn(true);
+
+        service.excluirComDestino(USUARIO, META_ID,
+            MetaService.DestinoExclusao.CARTEIRA, CONTA);
+
+        verify(carteiraService).ajustarSaldo(USUARIO, CONTA, new BigDecimal("300"));
+        verify(movimentacaoRepository).save(any(MovimentacaoMeta.class)); // histórico
+        verify(metaRepository).delete(meta);
+        verify(movimentacaoRepository).deleteByMetaIdAndUsuarioId(META_ID, USUARIO);
+    }
+
+    @Test
+    void excluirComoGastoRegistraGastoSemMexerNaConta() {
+        meta.setValorAtual(new BigDecimal("150"));
+        metaExiste();
+
+        service.excluirComDestino(USUARIO, META_ID,
+            MetaService.DestinoExclusao.GASTO, null);
+
+        verify(gastoRepository).save(any());
+        verify(carteiraService, never()).ajustarSaldo(any(), any(), any());
+        verify(metaRepository).delete(meta);
+        verify(movimentacaoRepository).deleteByMetaIdAndUsuarioId(META_ID, USUARIO);
+    }
+
+    @Test
+    void excluirDevolverSemContaValidaFalha400() {
+        meta.setValorAtual(new BigDecimal("300"));
+        metaExiste();
+        // saldoDe devolve null (padrão do mock): conta inexistente.
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+            () -> service.excluirComDestino(USUARIO, META_ID,
+                MetaService.DestinoExclusao.CARTEIRA, "conta-invalida"));
+        assertThat(e.getStatusCode().value()).isEqualTo(400);
+        verify(metaRepository, never()).delete(any());
+    }
+
+    @Test
+    void excluirMetaSemSaldoNaoMexeEmDinheiro() {
+        meta.setValorAtual(BigDecimal.ZERO);
+        metaExiste();
+
+        service.excluirComDestino(USUARIO, META_ID,
+            MetaService.DestinoExclusao.CARTEIRA, null);
+
+        verify(carteiraService, never()).ajustarSaldo(any(), any(), any());
+        verifyNoInteractions(gastoRepository);
+        verify(metaRepository).delete(meta);
     }
 
     // ---------- auxiliares ----------

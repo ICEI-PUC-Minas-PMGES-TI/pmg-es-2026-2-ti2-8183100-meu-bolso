@@ -177,9 +177,18 @@ export async function atualizarMeta(id, dados) {
   });
 }
 
-// Exclui uma meta pelo id.
-export async function excluirMeta(id) {
-  return requisicao(`/api/metas/${id}`, {
+// Exclui uma meta pelo id. Quando a meta ainda tem dinheiro guardado, é
+// preciso dizer o destino do valor:
+//   - destino "carteira" + carteiraId: devolve o valor àquela conta;
+//   - destino "gasto": registra o valor como um gasto (sem debitar conta).
+// Sem destino, só funciona se a meta estiver sem saldo (senão o back responde
+// 409 pedindo a escolha).
+export async function excluirMeta(id, { destino, carteiraId } = {}) {
+  const params = new URLSearchParams();
+  if (destino) params.set("destino", destino);
+  if (carteiraId) params.set("carteiraId", carteiraId);
+  const query = params.toString();
+  return requisicao(`/api/metas/${id}${query ? `?${query}` : ""}`, {
     metodo: "DELETE",
     autenticado: true,
   });

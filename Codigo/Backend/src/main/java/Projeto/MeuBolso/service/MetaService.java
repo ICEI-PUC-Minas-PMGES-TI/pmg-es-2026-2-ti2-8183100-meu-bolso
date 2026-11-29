@@ -1,15 +1,18 @@
 package Projeto.MeuBolso.service;
 
 import Projeto.MeuBolso.model.Conquista;
+import Projeto.MeuBolso.model.Gasto;
 import Projeto.MeuBolso.model.Meta;
 import Projeto.MeuBolso.model.MovimentacaoMeta;
 import Projeto.MeuBolso.repository.ConquistaRepository;
+import Projeto.MeuBolso.repository.GastoRepository;
 import Projeto.MeuBolso.repository.MetaRepository;
 import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,17 +31,20 @@ public class MetaService {
     private final MetaRepository metaRepository;
     private final MovimentacaoMetaRepository movimentacaoRepository;
     private final ConquistaRepository conquistaRepository;
+    private final GastoRepository gastoRepository;
     private final CarteiraService carteiraService;
     private final Clock clock;
 
     public MetaService(MetaRepository metaRepository,
                        MovimentacaoMetaRepository movimentacaoRepository,
                        ConquistaRepository conquistaRepository,
+                       GastoRepository gastoRepository,
                        CarteiraService carteiraService,
                        Clock clock) {
         this.metaRepository = metaRepository;
         this.movimentacaoRepository = movimentacaoRepository;
         this.conquistaRepository = conquistaRepository;
+        this.gastoRepository = gastoRepository;
         this.carteiraService = carteiraService;
         this.clock = clock;
     }
@@ -156,6 +162,14 @@ public class MetaService {
         meta.setValorAtual(novoValor);
         // Atingir o alvo NÃO conclui mais a meta: a conclusão é uma decisão do
         // usuário (POST /api/metas/{id}/concluir). Aqui só salvamos o valor.
+        //
+        // Desconclusão: se uma retirada deixa uma meta já concluída abaixo do
+        // valor-alvo, ela volta a ficar ativa (concluidaEm = null) e a conquista
+        // correspondente é removida (o Pomar reflete o estado atual).
+        if (!deposito && meta.getConcluidaEm() != null && !atingiuAlvo(meta)) {
+            meta.setConcluidaEm(null);
+            conquistaRepository.deleteById(Conquista.idDeterministico(usuarioId, metaId));
+        }
         Meta metaSalva = metaRepository.save(meta);
 
         // Registra a movimentação no histórico.
@@ -164,5 +178,70 @@ public class MetaService {
             new MovimentacaoMeta(usuarioId, metaId, carteiraId, tipo, valor, tituloLimpo));
 
         return new MovimentacaoAplicada(metaSalva, mov);
+    }
+
+    /** Para onde vai o dinheiro guardado ao excluir uma meta. */
+    public enum DestinoExclusao { CARTEIRA, GASTO }
+
+    /**
+     * Exclui uma meta decidindo o que fazer com o dinheiro ainda guardado:
+     *  - CARTEIRA: devolve o valor a uma conta bancária (exige carteiraId) e
+     *    registra a devolução no histórico da meta antes de excluir.
+     *  - GASTO: registra o valor como um gasto (categoria "Outros", em dinheiro)
+     *    sem debitar nenhuma conta — o dinheiro já havia saído da conta no
+     *    depósito, então aqui ele apenas deixa de ser uma reserva e vira
+     *    despesa consumida.
+     *
+     * Meta sem saldo (valorAtual = 0) é excluída direto, qualquer que seja o
+     * destino. Como não há transação, as etapas são ordenadas para só excluir
+     * depois de o dinheiro ter um destino.
+     */
+    public void excluirComDestino(String usuarioId, String metaId,
+                                  DestinoExclusao destino, String carteiraId) {
+        Meta meta = metaRepository.findByIdAndUsuarioId(metaId, usuarioId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+
+        BigDecimal guardado = meta.getValorAtual() == null ? BigDecimal.ZERO : meta.getValorAtual();
+
+        if (guardado.signum() > 0) {
+            if (destino == DestinoExclusao.CARTEIRA) {
+                // Devolve o valor à conta escolhida (delta positivo).
+                BigDecimal saldo = carteiraService.saldoDe(usuarioId, carteiraId);
+                if (saldo == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Selecione uma conta bancária para devolver o dinheiro.");
+                }
+                boolean ajustou = carteiraService.ajustarSaldo(usuarioId, carteiraId, guardado);
+                if (!ajustou) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Não foi possível devolver o dinheiro à conta.");
+                }
+                // Histórico da meta: a devolução aparece como uma retirada.
+                movimentacaoRepository.save(new MovimentacaoMeta(
+                    usuarioId, metaId, carteiraId, "retirada", guardado,
+                    "Devolução ao excluir a meta"));
+            } else {
+                // Registra como gasto, sem mexer em conta (o valor já saíra da
+                // conta no depósito). Forma de pagamento "Dinheiro".
+                String data = LocalDate.now(clock).toString(); // "AAAA-MM-DD"
+                Gasto gasto = new Gasto(
+                    usuarioId,
+                    "Meta: " + meta.getNome(),
+                    "Outros",
+                    "Dinheiro",
+                    data,
+                    guardado,
+                    "Dinheiro guardado na meta excluída",
+                    null);
+                gastoRepository.save(gasto);
+            }
+        }
+
+        // Zera e exclui a meta e o histórico de movimentações.
+        meta.setValorAtual(BigDecimal.ZERO);
+        metaRepository.delete(meta);
+        movimentacaoRepository.deleteByMetaIdAndUsuarioId(metaId, usuarioId);
+        // A conquista (se houver) é um registro permanente e NÃO é apagada:
+        // a árvore do Pomar sobrevive à exclusão da meta (decisão existente).
     }
 }
