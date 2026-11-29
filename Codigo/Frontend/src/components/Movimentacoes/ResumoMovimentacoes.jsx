@@ -1,7 +1,8 @@
 import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { formatarMoeda, formatarMesExtenso } from "../../utils/Gastosutils";
+import { formatarMoeda } from "../../utils/Gastosutils";
+import { mesExtenso } from "../../utils/localizacao";
 import g from "../../pages/Gastos/Gastos.module.css";
 import styles from "../../pages/Movimentacoes/Movimentacoes.module.css";
 
@@ -112,7 +113,7 @@ export default function ResumoMovimentacoes({
         </span>
         <p className={g["gastos-resumo-rotulo"]}>{t("movimentacoes.saldoMes")}</p>
         <strong className={g["gastos-resumo-valor"]}>{comSinal(saldo.total)}</strong>
-        <p className={g["gastos-resumo-detalhe"]}>{formatarMesExtenso(mesSelecionado)}</p>
+        <p className={g["gastos-resumo-detalhe"]}>{mesExtenso(mesSelecionado)}</p>
         {saldo.temPrevistos && (
           <p className={styles["resumo-previsto"]}>
             {t("movimentacoes.incluiPrevistos", { valor: comSinal(saldo.semPrevistos) })}

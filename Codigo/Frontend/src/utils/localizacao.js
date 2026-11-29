@@ -58,6 +58,27 @@ export function mesCurto(chave) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+/**
+ * Mês por extenso com o ano, no idioma atual, a partir da chave "AAAA-MM".
+ * Ex.: "2026-11" -> "novembro de 2026" (pt) / "November 2026" (en).
+ */
+export function mesExtenso(chave) {
+  const [ano, mes] = String(chave).split("-").map(Number);
+  const data = new Date(ano, (mes || 1) - 1, 15);
+  return formatadorData({ month: "long", year: "numeric" }).format(data);
+}
+
+/**
+ * Descritor de um dia a partir de "AAAA-MM-DD", no idioma atual.
+ * Ex.: "sex., 21 de nov." (pt) / "Fri, Nov 21" (en). Usado por listas que
+ * agrupam lançamentos por dia.
+ */
+export function diaCurto(dataISO) {
+  const [ano, mes, dia] = String(dataISO).split("-").map(Number);
+  const data = new Date(ano, (mes || 1) - 1, dia || 1);
+  return formatadorData({ weekday: "short", day: "numeric", month: "short" }).format(data);
+}
+
 /** Mapeia a contagem para a categoria de plural simples (1 = singular). */
 export const paraPlural = (n) => (n === 1 ? 1 : 2);
 

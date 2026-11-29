@@ -13,7 +13,6 @@ import {
   calcularResumo as resumoGastos,
   calcularStatusOrcamento,
   diasNoMes,
-  formatarMesExtenso,
   mesAtualChave,
   mudarMes,
   temFiltroAtivo,
@@ -33,7 +32,7 @@ import {
   unificar,
 } from "../../utils/Movimentacoesutils";
 import { useCategorias } from "../../service/categoriasService";
-import { localeAtual } from "../../utils/localizacao";
+import { localeAtual, mesExtenso as formatarMesExtenso } from "../../utils/localizacao";
 import { CATEGORIAS as CATEGORIAS_GASTO } from "../Gastos/Constantes";
 import { CATEGORIAS as CATEGORIAS_RECEITA } from "../Receitas/Constantes";
 

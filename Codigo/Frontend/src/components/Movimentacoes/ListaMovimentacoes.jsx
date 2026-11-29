@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { DIRECAO_PADRAO, formatarData, formatarMoeda } from "../../utils/Gastosutils";
+import { diaCurto } from "../../utils/localizacao";
 import {
   TIPO_RECEITA,
   agruparPorDia,
@@ -43,6 +44,7 @@ function rotuloGrupo(grupo, t) {
   if (!r) return t("movimentacoes.agrupamento");
   if (r.tipo === "hoje") return t("movimentacoes.hoje");
   if (r.tipo === "ontem") return t("movimentacoes.ontem");
+  if (r.tipo === "dia") return diaCurto(r.chave);
   return r.texto;
 }
 
