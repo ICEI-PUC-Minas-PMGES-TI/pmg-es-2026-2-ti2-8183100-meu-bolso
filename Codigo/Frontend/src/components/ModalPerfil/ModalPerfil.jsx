@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   X,
   Pencil,
@@ -42,6 +43,7 @@ import AvatarUsuario from "../AvatarUsuario/AvatarUsuario";
  *    por e-mail" (usado pelo atalho do menu do perfil)
  */
 function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     nome: "",
     email: "",
@@ -90,7 +92,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
           setFoto(p.foto ?? null);
         }
       } catch (e) {
-        if (ativo) setErro(e.message || "Não foi possível carregar o perfil.");
+        if (ativo) setErro(e.message || t("perfil.erroCarregar"));
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -98,7 +100,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
     return () => {
       ativo = false;
     };
-  }, [aberto]);
+  }, [aberto, t]);
 
   // Quando o modal abre pelo atalho "Resumo por e-mail", rola até a seção e
   // aplica um realce breve para o usuário localizar o controle de imediato.
@@ -138,9 +140,9 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
     const email = form.email.trim();
     const telefone = form.telefone.trim();
 
-    if (!nome) return setErro("Informe seu nome.");
-    if (!email) return setErro("Informe seu e-mail.");
-    if (!telefone) return setErro("Informe seu telefone.");
+    if (!nome) return setErro(t("perfil.informeNome"));
+    if (!email) return setErro(t("perfil.informeEmail"));
+    if (!telefone) return setErro(t("perfil.informeTelefone"));
 
     // A troca de senha só acontece se a seção estiver aberta e preenchida.
     const querTrocarSenha =
@@ -150,11 +152,11 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
     // Erros de senha vão para o cartão de segurança (erroSenha), junto
     // dos campos, em vez do rodapé do modal.
     if (querTrocarSenha) {
-      if (!form.senhaAtual) return setErroSenha("Informe a senha atual.");
+      if (!form.senhaAtual) return setErroSenha(t("perfil.informeSenhaAtual"));
       if (form.novaSenha.length < 8)
-        return setErroSenha("A nova senha deve ter ao menos 8 caracteres.");
+        return setErroSenha(t("perfil.senhaMinima"));
       if (form.novaSenha !== form.confirmarSenha)
-        return setErroSenha("A confirmação da nova senha não confere.");
+        return setErroSenha(t("perfil.senhaNaoConfere"));
     }
 
     setSalvando(true);
@@ -173,7 +175,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
       if (onAtualizado) onAtualizado(perfil);
       onFechar();
     } catch (e2) {
-      const mensagem = e2.message || "Não foi possível salvar as alterações.";
+      const mensagem = e2.message || t("perfil.erroSalvar");
       // Se a falha veio da troca de senha, mostra no cartão de segurança.
       if (querTrocarSenha) setErroSenha(mensagem);
       else setErro(mensagem);
@@ -206,7 +208,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error("Não foi possível ler a imagem."));
+        reject(new Error(t("perfil.naoLerImagem")));
       };
       img.src = url;
     });
@@ -219,7 +221,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
 
     setErro("");
     if (!file.type.startsWith("image/")) {
-      setErro("Escolha um arquivo de imagem.");
+      setErro(t("perfil.escolhaImagem"));
       return;
     }
 
@@ -230,7 +232,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
       setFoto(resposta?.foto ?? null);
       if (onAtualizado) onAtualizado();
     } catch (e) {
-      setErro(e.message || "Não foi possível atualizar a foto.");
+      setErro(e.message || t("perfil.erroFotoAtualizar"));
     } finally {
       setEnviandoFoto(false);
     }
@@ -244,13 +246,13 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
       setFoto(null);
       if (onAtualizado) onAtualizado();
     } catch (e) {
-      setErro(e.message || "Não foi possível remover a foto.");
+      setErro(e.message || t("perfil.erroFotoRemover"));
     } finally {
       setEnviandoFoto(false);
     }
   }
 
-  const nomeExibido = form.nome?.trim() || "Seu perfil";
+  const nomeExibido = form.nome?.trim() || t("perfil.seuPerfil");
 
   return (
     <div className={styles.overlay} onClick={onFechar}>
@@ -258,7 +260,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-label="Editar perfil"
+        aria-label={t("perfil.titulo")}
         onClick={(ev) => ev.stopPropagation()}
       >
         {/* Cabeçalho com avatar e identidade do usuário */}
@@ -269,8 +271,8 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
               <button
                 type="button"
                 className={styles.avatarBotao}
-                title="Alterar foto"
-                aria-label="Alterar foto"
+                title={t("perfil.alterarFoto")}
+                aria-label={t("perfil.alterarFoto")}
                 onClick={() => inputFotoRef.current?.click()}
                 disabled={enviandoFoto}
               >
@@ -294,7 +296,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
             </div>
 
             <div className={styles.cabecalhoTexto}>
-              <h2>Editar perfil</h2>
+              <h2>{t("perfil.titulo")}</h2>
               <p className={styles.cabecalhoNome}>{nomeExibido}</p>
               <div className={styles.fotoAcoes}>
                 <button
@@ -303,7 +305,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                   onClick={() => inputFotoRef.current?.click()}
                   disabled={enviandoFoto}
                 >
-                  {enviandoFoto ? "Enviando..." : "Alterar foto"}
+                  {enviandoFoto ? t("perfil.enviando") : t("perfil.alterarFoto")}
                 </button>
                 {foto && !enviandoFoto && (
                   <button
@@ -312,7 +314,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                     onClick={removerFoto}
                   >
                     <Trash2 size={13} aria-hidden="true" />
-                    Remover
+                    {t("perfil.remover")}
                   </button>
                 )}
               </div>
@@ -323,7 +325,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
             className={styles.botaoFechar}
             type="button"
             onClick={onFechar}
-            aria-label="Fechar"
+            aria-label={t("comum.fechar")}
           >
             <X size={20} />
           </button>
@@ -338,22 +340,22 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                   <User size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className={styles.cartaoTitulo}>Informações pessoais</h3>
+                  <h3 className={styles.cartaoTitulo}>{t("perfil.informacoesPessoais")}</h3>
                   <p className={styles.cartaoDescricao}>
-                    Seus dados de contato e identificação.
+                    {t("perfil.informacoesDescricao")}
                   </p>
                 </div>
               </div>
 
               <div className={styles.cartaoCorpo}>
                 <div className={styles.campo}>
-                  <label htmlFor="perfil-nome">Nome completo</label>
+                  <label htmlFor="perfil-nome">{t("perfil.nomeCompleto")}</label>
                   <div className={styles.inputIcone}>
                     <User size={16} aria-hidden="true" />
                     <input
                       id="perfil-nome"
                       type="text"
-                      placeholder="Seu nome completo"
+                      placeholder={t("perfil.nomePlaceholder")}
                       value={form.nome}
                       onChange={(ev) => atualizar("nome", ev.target.value)}
                       disabled={carregando}
@@ -363,13 +365,13 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
 
                 <div className={styles.linha}>
                   <div className={styles.campo}>
-                    <label htmlFor="perfil-email">E-mail</label>
+                    <label htmlFor="perfil-email">{t("perfil.email")}</label>
                     <div className={styles.inputIcone}>
                       <Mail size={16} aria-hidden="true" />
                       <input
                         id="perfil-email"
                         type="email"
-                        placeholder="voce@email.com"
+                        placeholder={t("perfil.emailPlaceholder")}
                         value={form.email}
                         onChange={(ev) => atualizar("email", ev.target.value)}
                         disabled={carregando}
@@ -378,13 +380,13 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                   </div>
 
                   <div className={styles.campo}>
-                    <label htmlFor="perfil-telefone">Telefone</label>
+                    <label htmlFor="perfil-telefone">{t("perfil.telefone")}</label>
                     <div className={styles.inputIcone}>
                       <Phone size={16} aria-hidden="true" />
                       <input
                         id="perfil-telefone"
                         type="tel"
-                        placeholder="(00) 00000-0000"
+                        placeholder={t("perfil.telefonePlaceholder")}
                         value={form.telefone}
                         onChange={(ev) => atualizar("telefone", ev.target.value)}
                         disabled={carregando}
@@ -402,9 +404,9 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                   <ShieldCheck size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className={styles.cartaoTitulo}>Segurança e senha</h3>
+                  <h3 className={styles.cartaoTitulo}>{t("perfil.segurancaTitulo")}</h3>
                   <p className={styles.cartaoDescricao}>
-                    Mantenha sua conta protegida.
+                    {t("perfil.segurancaDescricao")}
                   </p>
                 </div>
               </div>
@@ -418,17 +420,14 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                     disabled={carregando}
                   >
                     <KeyRound size={16} aria-hidden="true" />
-                    Alterar senha
+                    {t("perfil.alterarSenha")}
                   </button>
                 ) : (
                   <div className={styles.senhaCampos}>
-                    <p className={styles.dica}>
-                      Preencha para definir uma nova senha. Mínimo de 8
-                      caracteres.
-                    </p>
+                    <p className={styles.dica}>{t("perfil.senhaDica")}</p>
 
                     <div className={styles.campo}>
-                      <label htmlFor="perfil-senha-atual">Senha atual</label>
+                      <label htmlFor="perfil-senha-atual">{t("perfil.senhaAtual")}</label>
                       <div className={styles.inputIcone}>
                         <KeyRound size={16} aria-hidden="true" />
                         <input
@@ -445,7 +444,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
 
                     <div className={styles.linha}>
                       <div className={styles.campo}>
-                        <label htmlFor="perfil-nova-senha">Nova senha</label>
+                        <label htmlFor="perfil-nova-senha">{t("perfil.novaSenha")}</label>
                         <div className={styles.inputIcone}>
                           <KeyRound size={16} aria-hidden="true" />
                           <input
@@ -462,7 +461,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
 
                       <div className={styles.campo}>
                         <label htmlFor="perfil-confirmar-senha">
-                          Confirmar nova senha
+                          {t("perfil.confirmarNovaSenha")}
                         </label>
                         <div className={styles.inputIcone}>
                           <KeyRound size={16} aria-hidden="true" />
@@ -497,7 +496,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
                         atualizar("confirmarSenha", "");
                       }}
                     >
-                      Cancelar alteração de senha
+                      {t("perfil.cancelarAlteracaoSenha")}
                     </button>
                   </div>
                 )}
@@ -523,7 +522,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
               onClick={onFechar}
               disabled={salvando}
             >
-              Cancelar
+              {t("comum.cancelar")}
             </button>
             <button
               type="submit"
@@ -531,7 +530,7 @@ function ModalPerfil({ aberto, onFechar, onAtualizado, focarResumo = false }) {
               disabled={carregando || salvando}
             >
               <Check size={18} aria-hidden="true" />
-              {salvando ? "Salvando..." : "Salvar alterações"}
+              {salvando ? t("comum.salvando") : t("perfil.salvarAlteracoes")}
             </button>
           </div>
         </form>
