@@ -69,6 +69,14 @@ export default {
     usuarioPadrao: "Usuário",
   },
 
+  dashboard: {
+    bomDia: "Bom dia",
+    boaTarde: "Boa tarde",
+    boaNoite: "Boa noite",
+    usuarioPadrao: "usuário",
+    subtitulo: "Veja para onde seu dinheiro foi e o que ainda dá para fazer neste mês.",
+  },
+
   login: {
     titulo: "Entrar",
     subtitulo: "Acesse sua conta para continuar.",

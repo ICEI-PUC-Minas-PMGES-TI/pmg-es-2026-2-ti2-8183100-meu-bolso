@@ -1,22 +1,25 @@
+import { useTranslation } from "react-i18next";
+
 import styles from "./Dashboard.module.css";
 import { obterUsuario } from "../../service/Api";
-import { saudacaoAgora } from "./saudacao";
+import { chaveSaudacaoAgora } from "./saudacao";
 import EvolucaoFinanceira from "../EvolucaoFinanceira/EvolucaoFinanceira";
 import MeusCartoes from "../EvolucaoFinanceira/MeusCartoes";
 import Cotacoes from "../EvolucaoFinanceira/Cotacoes";
 import ArvoreMeta from "../EvolucaoFinanceira/ArvoreMeta";
 
 function Dashboard() {
+  const { t } = useTranslation();
+  const nome = obterUsuario()?.nome || t("dashboard.usuarioPadrao");
+
   return (
     <div className={styles.dashboard}>
       <div className={styles.saudacao}>
         <h1>
-          {saudacaoAgora()},{" "}
-          <span className={styles.nome}>{obterUsuario()?.nome || "usuário"}</span>
+          {t(chaveSaudacaoAgora())},{" "}
+          <span className={styles.nome}>{nome}</span>
         </h1>
-        <p className="texto-secundario">
-          Veja para onde seu dinheiro foi e o que ainda dá para fazer neste mês.
-        </p>
+        <p className="texto-secundario">{t("dashboard.subtitulo")}</p>
       </div>
 
       {/* Evolução financeira (gráficos de gastos x renda, saldo e investimentos) */}
