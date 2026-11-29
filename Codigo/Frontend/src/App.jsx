@@ -14,6 +14,7 @@ import Movimentacoes from "./pages/Movimentacoes/Movimentacoes";
 import Categorias from "./pages/Categorias/Categorias";
 import Carteiras from "./pages/Carteiras/Carteiras";
 import Metas from "./pages/Metas/Metas";
+import Pomar from "./pages/Pomar/Pomar";
 import Simulacao from "./pages/Simulacao/Simulacao";
 import Assistente from "./pages/Assistente/Assistente";
 import AssistenteProvider from "./pages/Assistente/AssistenteProvider";
@@ -55,6 +56,7 @@ function App() {
             />
             <Route path="/carteiras" element={<Carteiras />} />
             <Route path="/metas" element={<Metas />} />
+            <Route path="/pomar" element={<Pomar />} />
             {/* A evolução financeira agora fica na Visão geral */}
             <Route
               path="/evolucao-financeira"

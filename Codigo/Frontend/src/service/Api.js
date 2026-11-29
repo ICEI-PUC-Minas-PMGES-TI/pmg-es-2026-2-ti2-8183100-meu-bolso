@@ -202,6 +202,13 @@ export async function listarMovimentacoesMeta(id) {
   return requisicao(`/api/metas/${id}/movimentacoes`, { autenticado: true });
 }
 
+// Lista as conquistas (metas concluídas) do usuário logado, da mais recente
+// para a mais antiga. Cada item:
+// { metaId, nome, valor, corArvore, criadaEm (pode ser null), concluidaEm }
+export async function listarConquistas() {
+  return requisicao("/api/metas/conquistas", { autenticado: true });
+}
+
 // Sugestão do valor mínimo da reserva de emergência para 3, 6 e 12 meses.
 // Devolve { base, custoMensal, opcoes: [{ meses, valor }] }; `base` diz de
 // onde veio a conta (historico | orcamento | recorrencias | informado |

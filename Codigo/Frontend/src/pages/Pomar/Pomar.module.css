@@ -1,0 +1,69 @@
+/* ========================================
+   MEU POMAR
+======================================== */
+
+.pomar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-6);
+}
+
+/* Cabeçalho da página */
+.cabecalho h1 {
+  font-size: var(--titulo-xl);
+  font-weight: 800;
+}
+
+.cabecalho p {
+  margin-top: var(--espaco-1);
+}
+
+/* Grade responsiva de conquistas */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* Cartão de uma meta concluída */
+.cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--espaco-2);
+}
+
+.imagem {
+  width: 160px;
+  max-width: 100%;
+  height: auto;
+}
+
+.nome {
+  font-size: var(--titulo-sm);
+  font-weight: 700;
+}
+
+.valor {
+  font-size: var(--titulo-sm);
+  color: var(--verde-escuro);
+}
+
+/* Estados de carregamento, erro e vazio */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--espaco-3);
+}
+
+.estado .imagem {
+  width: 120px;
+}
+
+.link {
+  color: var(--verde-escuro);
+  font-weight: 600;
+}

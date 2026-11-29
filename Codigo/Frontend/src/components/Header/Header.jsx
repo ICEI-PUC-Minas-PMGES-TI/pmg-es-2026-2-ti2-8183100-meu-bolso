@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { ChevronDown, UserPen, LogOut, Menu, X, Moon, Sun, Tags, Mail } from "lucide-react";
+import { ChevronDown, UserPen, LogOut, Menu, X, Moon, Sun, Tags, Mail, Trees } from "lucide-react";
 import logo from "/images/Logo_meu_bolso_clean.png";
 import styles from "./Header.module.css";
 import { obterUsuario, sair } from "../../service/Api";
@@ -142,6 +142,12 @@ function Header() {
     setMenuAberto(false);
     setMenuFechando(false);
     navigate("/categorias");
+  }
+
+  function handlePomar() {
+    setMenuAberto(false);
+    setMenuFechando(false);
+    navigate("/pomar");
   }
 
   return (
@@ -291,6 +297,16 @@ function Header() {
               >
                 <Mail size={18} aria-hidden="true" />
                 Resumo por e-mail
+              </button>
+
+              <button
+                type="button"
+                className={styles.menuItem}
+                role="menuitem"
+                onClick={handlePomar}
+              >
+                <Trees size={18} aria-hidden="true" />
+                Meu pomar
               </button>
 
               <button

@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   CalendarClock,
+  Trash2,
 } from "lucide-react";
 
 import ModalNovaMeta from "../../components/ModalNovaMeta/ModalNovaMeta";
@@ -94,6 +95,16 @@ function movParaPainel(mov) {
   };
 }
 
+// Data por extenso curta "dd/mm/aaaa" a partir de um Date ou string ISO.
+function dataCompleta(d) {
+  const data = d instanceof Date ? d : new Date(d);
+  return data.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 // Formata um número como moeda brasileira (R$).
 function formatarMoeda(valor) {
   return new Intl.NumberFormat("pt-BR", {
@@ -120,11 +131,23 @@ function Metas() {
   const reserva = useMemo(() => metas.find(ehReserva) ?? null, [metas]);
   const objetivos = useMemo(() => metas.filter((m) => !ehReserva(m)), [metas]);
 
+  // Uma meta é concluída quando o back-end preenche concluidaEm (não se
+  // calcula pelo valor). A lista principal mostra só as ativas; as concluídas
+  // vão para a seção própria mais abaixo.
+  const ativas = useMemo(
+    () => objetivos.filter((m) => !m.concluidaEm),
+    [objetivos]
+  );
+  const concluidas = useMemo(
+    () => objetivos.filter((m) => m.concluidaEm),
+    [objetivos]
+  );
+
   // RF-05: ordem da lista (prioridade, prazo ou progresso).
   const [ordenacao, setOrdenacao] = useState(lerOrdenacaoSalva);
   const metasOrdenadas = useMemo(
-    () => ordenarMetas(objetivos, ordenacao),
-    [objetivos, ordenacao]
+    () => ordenarMetas(ativas, ordenacao),
+    [ativas, ordenacao]
   );
 
   function mudarOrdenacao(valor) {
@@ -335,6 +358,7 @@ function Metas() {
       valorAlvo: meta.valorAlvo,
       prazo: meta.prazo || null,
       prioridade: meta.prioridade,
+      investimento: meta.investimento,
     };
   }
 
@@ -381,9 +405,12 @@ function Metas() {
 
   // Resumo simples para os cartões de visão geral.
   // Number(...) protege caso os valores venham como string na serialização.
-  const totalMetas = metas.length;
-  const totalGuardado = metas.reduce((soma, meta) => soma + Number(meta.valorAtual ?? 0), 0);
-  const totalAlvo = metas.reduce((soma, meta) => soma + Number(meta.valorAlvo ?? 0), 0);
+  // Os cartões consideram só metas não concluídas (sem concluidaEm); a
+  // reserva de emergência, quando não concluída, continua entrando na conta.
+  const metasAtivas = metas.filter((m) => !m.concluidaEm);
+  const totalMetas = metasAtivas.length;
+  const totalGuardado = metasAtivas.reduce((soma, meta) => soma + Number(meta.valorAtual ?? 0), 0);
+  const totalAlvo = metasAtivas.reduce((soma, meta) => soma + Number(meta.valorAlvo ?? 0), 0);
 
   return (
     <div className={styles.metas}>
@@ -462,7 +489,7 @@ function Metas() {
           <h2>Suas metas</h2>
 
           {/* RF-05: organizar os objetivos por importância e prazo */}
-          {objetivos.length > 1 && (
+          {ativas.length > 1 && (
             <div className={styles.ordenacao}>
               <span id="rotulo-ordenacao" className="texto-secundario texto-pequeno">
                 Ordenar por
@@ -499,10 +526,12 @@ function Metas() {
           <div className={`card ${styles.vazio}`}>
             <p className="texto-secundario">{erroCarregar}</p>
           </div>
-        ) : objetivos.length === 0 ? (
+        ) : ativas.length === 0 ? (
           <div className={`card ${styles.vazio}`}>
             <p className="texto-secundario">
-              Você ainda não tem metas. Crie a primeira para começar a planejar.
+              {concluidas.length > 0
+                ? "Nenhuma meta ativa. Crie uma nova para continuar planejando."
+                : "Você ainda não tem metas. Crie a primeira para começar a planejar."}
             </p>
           </div>
         ) : (
@@ -621,6 +650,60 @@ function Metas() {
           </div>
         )}
       </section>
+
+      {/* Metas concluídas (concluidaEm preenchido pelo back-end): seção
+          separada, só com a ação de excluir. Oculta quando não há nenhuma. */}
+      {!carregando && !erroCarregar && concluidas.length > 0 && (
+        <section className={styles.concluidas}>
+          <div className={styles.listaTopo}>
+            <h2>Concluídas ({concluidas.length})</h2>
+          </div>
+
+          <div className={`grid grid-2 ${styles.gridMetas}`}>
+            {concluidas.map((meta) => (
+              <article
+                key={meta._id}
+                className={`card ${styles.cardMeta} ${styles.cardConcluida}`}
+              >
+                <header className={styles.metaTopo}>
+                  <h3>{meta.nome}</h3>
+                  <span className={styles.badgeConcluida}>
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    Concluída
+                  </span>
+                </header>
+
+                <p className={styles.metaPrazo}>
+                  <CalendarClock size={14} aria-hidden="true" />
+                  Concluída em {dataCompleta(meta.concluidaEm)}
+                </p>
+
+                <div className={styles.metaValores}>
+                  <span className="texto-secundario texto-pequeno">
+                    Meta de <strong>{formatarMoeda(meta.valorAlvo)}</strong>
+                  </span>
+                </div>
+
+                <div className={styles.metaAcoes}>
+                  <button
+                    type="button"
+                    className="btn btn-secundario"
+                    onClick={() => {
+                      const confirmado = window.confirm(
+                        `Excluir a meta "${meta.nome}"? Esta ação não pode ser desfeita.`
+                      );
+                      if (confirmado) excluirMeta(meta);
+                    }}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                    Excluir
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Modal de criação/edição de meta. A key muda conforme a meta em
           edição, remontando o modal com os valores corretos a cada abertura. */}

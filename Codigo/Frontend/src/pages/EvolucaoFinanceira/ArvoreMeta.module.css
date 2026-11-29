@@ -209,3 +209,10 @@
   outline: 2px solid var(--verde-escuro);
   outline-offset: 2px;
 }
+
+/* Erro ao salvar a cor (editor permanece aberto). */
+.erroSalvar {
+  margin: 0;
+  font-size: var(--texto-sm);
+  color: var(--erro);
+}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Settings2 } from "lucide-react";
 
 import styles from "./ArvoreMeta.module.css";
-import { listarMetas } from "../../service/Api";
+import { listarMetas, atualizarMeta } from "../../service/Api";
 import { formatarReal } from "./formatacao";
 
 // Importa os 8 estágios das 4 cores de uma vez. As chaves vêm como
@@ -90,8 +90,16 @@ function salvarEscolha(id) {
   }
 }
 
-// Mapa de cores por meta { idDaMeta: cor }. Ausente/corrompido = {}.
-function lerCores() {
+// Cor efetiva da meta vinda do back-end (campo corArvore). Ausente/ inválida
+// cai no padrão. A fonte da cor agora é a meta, não o localStorage.
+function corDaMeta(meta) {
+  const cor = meta?.corArvore;
+  return CORES_VALIDAS.has(cor) ? cor : COR_PADRAO;
+}
+
+// Migração (uma vez): cores antigas do localStorage para o back-end.
+// Lê o mapa { idDaMeta: cor } salvo antes desta mudança.
+function lerCoresLocais() {
   try {
     const bruto = JSON.parse(localStorage.getItem(CHAVE_CORES));
     if (bruto && typeof bruto === "object") return bruto;
@@ -101,23 +109,72 @@ function lerCores() {
   return {};
 }
 
-function salvarCores(mapa) {
+function gravarCoresLocais(mapa) {
   try {
-    localStorage.setItem(CHAVE_CORES, JSON.stringify(mapa));
+    if (Object.keys(mapa).length === 0) localStorage.removeItem(CHAVE_CORES);
+    else localStorage.setItem(CHAVE_CORES, JSON.stringify(mapa));
   } catch {
     // Ignora falhas de escrita.
   }
 }
 
-// Cor salva de uma meta; ausente/ inválida cai no padrão.
-function corDaMeta(mapa, id) {
-  const cor = mapa?.[id];
-  return CORES_VALIDAS.has(cor) ? cor : COR_PADRAO;
+// Corpo de atualização da meta, igual ao usado pela página Metas, para não
+// mexer em nome nem valores ao salvar só a cor.
+function corpoComCor(meta, cor) {
+  return {
+    nome: meta.nome,
+    valorAlvo: meta.valorAlvo,
+    prazo: meta.prazo || null,
+    prioridade: meta.prioridade,
+    corArvore: cor,
+  };
 }
 
-// Primeira meta não concluída; se todas concluídas (ou vazio), a primeira.
-function metaInicial(metas) {
-  return metas.find((m) => progressoMeta(m) < 100) ?? metas[0] ?? null;
+/**
+ * Migração única: envia ao back-end as cores que ficaram só no localStorage.
+ * Para cada meta NÃO concluída cuja cor local seja diferente de "rosa" e cuja
+ * cor no back-end ainda seja "rosa", faz um PUT (relendo os valores da meta
+ * para não sobrescrever nada). Remove do localStorage só o que salvou com
+ * sucesso. Devolve a lista de metas atualizada com as cores migradas.
+ */
+async function migrarCoresLocais(metas) {
+  const locais = lerCoresLocais();
+  if (Object.keys(locais).length === 0) return metas;
+
+  const restantes = { ...locais };
+  let atual = metas;
+
+  for (const meta of metas) {
+    const corLocal = locais[meta._id];
+    const migravel =
+      CORES_VALIDAS.has(corLocal) &&
+      corLocal !== COR_PADRAO &&
+      !meta.concluidaEm &&
+      corDaMeta(meta) === COR_PADRAO;
+
+    if (!migravel) {
+      // Nada a fazer: descarta a entrada local (já reflete o back-end ou inválida).
+      delete restantes[meta._id];
+      continue;
+    }
+
+    try {
+      const atualizada = await atualizarMeta(meta._id, corpoComCor(meta, corLocal));
+      const norm = { ...atualizada, _id: atualizada.id ?? atualizada._id };
+      atual = atual.map((m) => (m._id === meta._id ? norm : m));
+      delete restantes[meta._id]; // só remove o que salvou
+    } catch {
+      // Mantém no localStorage para tentar de novo numa próxima carga.
+    }
+  }
+
+  gravarCoresLocais(restantes);
+  return atual;
+}
+
+// Primeira meta ativa (sem concluidaEm). A árvore só considera ativas.
+function metaInicial(ativas) {
+  return ativas[0] ?? null;
 }
 
 function ArvoreMeta() {
@@ -126,28 +183,38 @@ function ArvoreMeta() {
   const [erro, setErro] = useState(false);
   const [selecionadoId, setSelecionadoId] = useState(null);
 
-  // Cores por meta (persistidas) e modo de edição com rascunhos.
-  const [cores, setCores] = useState(lerCores);
+  // Modo de edição com rascunhos e estado do salvamento.
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(null);
   const [rascunhoCor, setRascunhoCor] = useState(COR_PADRAO);
+  const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState(false);
+
+  // Carrega as metas e, uma vez, migra as cores antigas do localStorage.
+  async function carregar() {
+    const lista = await listarMetas();
+    const normalizada = (lista ?? []).map((m) => ({ ...m, _id: m.id ?? m._id }));
+    return normalizada;
+  }
 
   useEffect(() => {
     let ativo = true;
     (async () => {
       try {
-        const lista = await listarMetas();
+        let normalizada = await carregar();
         if (!ativo) return;
-        const normalizada = (lista ?? []).map((m) => ({
-          ...m,
-          _id: m.id ?? m._id,
-        }));
-        setMetas(normalizada);
 
-        // Escolha salva, se ainda existir; senão a meta inicial.
+        normalizada = await migrarCoresLocais(normalizada);
+        if (!ativo) return;
+
+        setMetas(normalizada);
+        // Só metas ativas (sem concluidaEm) entram na árvore e no seletor.
+        const ativas = normalizada.filter((m) => !m.concluidaEm);
         const salvo = lerEscolha();
-        const existe = normalizada.some((m) => m._id === salvo);
-        setSelecionadoId(existe ? salvo : metaInicial(normalizada)?._id ?? null);
+        const existeAtiva = ativas.some((m) => m._id === salvo);
+        setSelecionadoId(
+          existeAtiva ? salvo : metaInicial(ativas)?._id ?? null,
+        );
       } catch {
         if (ativo) setErro(true);
       } finally {
@@ -159,39 +226,61 @@ function ArvoreMeta() {
     };
   }, []);
 
+  // Só metas ativas (sem concluidaEm) aparecem no quadro e no seletor.
+  const ativas = useMemo(() => metas.filter((m) => !m.concluidaEm), [metas]);
+
   const meta = useMemo(
-    () => metas.find((m) => m._id === selecionadoId) ?? null,
-    [metas, selecionadoId],
+    () => ativas.find((m) => m._id === selecionadoId) ?? null,
+    [ativas, selecionadoId],
   );
 
   function abrirEdicao() {
+    const alvo = metas.find((m) => m._id === selecionadoId) ?? null;
     setRascunho(selecionadoId);
-    setRascunhoCor(corDaMeta(cores, selecionadoId));
+    setRascunhoCor(corDaMeta(alvo));
+    setErroSalvar(false);
     setEditando(true);
   }
 
-  // Ao trocar a meta no rascunho, mostra a cor salva dela.
+  // Ao trocar a meta no rascunho, mostra a cor atual dela.
   function escolherMeta(id) {
+    const alvo = metas.find((m) => m._id === id) ?? null;
     setRascunho(id);
-    setRascunhoCor(corDaMeta(cores, id));
+    setRascunhoCor(corDaMeta(alvo));
   }
 
-  function salvar() {
+  async function salvar() {
     if (!rascunho) return;
-    setSelecionadoId(rascunho);
-    salvarEscolha(rascunho);
-    // Grava só a cor desta meta, preservando as demais.
-    const novasCores = { ...cores, [rascunho]: rascunhoCor };
-    setCores(novasCores);
-    salvarCores(novasCores);
-    setEditando(false);
+    const alvo = metas.find((m) => m._id === rascunho);
+    if (!alvo) return;
+
+    setSalvando(true);
+    setErroSalvar(false);
+    try {
+      const atualizada = await atualizarMeta(rascunho, corpoComCor(alvo, rascunhoCor));
+      const norm = { ...atualizada, _id: atualizada.id ?? atualizada._id };
+      setMetas((lista) => lista.map((m) => (m._id === rascunho ? norm : m)));
+      setSelecionadoId(rascunho);
+      salvarEscolha(rascunho);
+      setEditando(false);
+    } catch {
+      setErroSalvar(true); // mantém o editor aberto
+    } finally {
+      setSalvando(false);
+    }
   }
 
-  const semMetas = !carregando && !erro && metas.length === 0;
+  // Sem metas ativas: pode ser que não exista nenhuma meta ou que todas já
+  // estejam concluídas. Nos dois casos a árvore fica no estado de plantio.
+  const semAtivas = !carregando && !erro && ativas.length === 0;
+  const temConcluidas = metas.some((m) => m.concluidaEm);
   const pct = meta ? progressoMeta(meta) : 0;
-  const cor = corDaMeta(cores, selecionadoId);
+  const cor = corDaMeta(meta);
+  const rascunhoConcluida = Boolean(
+    ativas.find((m) => m._id === rascunho)?.concluidaEm,
+  );
 
-  const mostrarBotao = !carregando && !erro && metas.length > 0;
+  const mostrarBotao = !carregando && !erro && ativas.length > 0;
 
   return (
     <section className={`card ${styles.bloco}`} aria-labelledby="arvore-titulo">
@@ -215,7 +304,7 @@ function ArvoreMeta() {
       {editando ? (
         <div className={styles.editor}>
           <div className={styles.listaMetas}>
-            {metas.map((m) => (
+            {ativas.map((m) => (
               <label key={m._id} className={styles.opcao}>
                 <input
                   type="radio"
@@ -228,7 +317,7 @@ function ArvoreMeta() {
             ))}
           </div>
 
-          <fieldset className={styles.cores}>
+          <fieldset className={styles.cores} disabled={rascunhoConcluida}>
             <legend className={styles.coresTitulo}>Cor da árvore</legend>
             <div className={styles.coresLista}>
               {CORES.map((c) => (
@@ -243,6 +332,7 @@ function ArvoreMeta() {
                     name="arvore-cor"
                     checked={rascunhoCor === c.id}
                     onChange={() => setRascunhoCor(c.id)}
+                    disabled={rascunhoConcluida}
                     aria-label={c.nome}
                   />
                 </label>
@@ -250,11 +340,18 @@ function ArvoreMeta() {
             </div>
           </fieldset>
 
+          {erroSalvar && (
+            <p className={styles.erroSalvar} role="alert">
+              Não foi possível salvar a cor
+            </p>
+          )}
+
           <div className={styles.acoes}>
             <button
               type="button"
               className="btn btn-secundario"
               onClick={() => setEditando(false)}
+              disabled={salvando}
             >
               Cancelar
             </button>
@@ -262,9 +359,9 @@ function ArvoreMeta() {
               type="button"
               className="btn btn-primario"
               onClick={salvar}
-              disabled={!rascunho}
+              disabled={!rascunho || salvando}
             >
-              Salvar
+              {salvando ? "Salvando..." : "Salvar"}
             </button>
           </div>
         </div>
@@ -276,14 +373,18 @@ function ArvoreMeta() {
         <div className={styles.estado} role="alert">
           <p className="texto-secundario">Não foi possível carregar a meta.</p>
         </div>
-      ) : semMetas ? (
+      ) : semAtivas ? (
         <div className={styles.estado}>
           <img
             src={imagemPara(0, COR_PADRAO)}
             alt="Semente da árvore da meta"
             className={styles.imagem}
           />
-          <p className="texto-secundario">Crie uma meta para plantar sua árvore</p>
+          <p className="texto-secundario">
+            {temConcluidas
+              ? "Plante sua próxima meta"
+              : "Crie uma meta para plantar sua árvore"}
+          </p>
           <Link to={ROTA_METAS} className={styles.link}>
             Ir para Metas
           </Link>
