@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Plus, Settings2 } from "lucide-react";
 
 import {
@@ -53,6 +54,7 @@ export default function ModalReceita({
   rascunho,
   onRascunho,
 }) {
+  const { t } = useTranslation();
   const editando = Boolean(receita);
 
   const [form, setForm] = useState(() =>
@@ -139,17 +141,17 @@ export default function ModalReceita({
   function validar() {
     const novosErros = {};
 
-    if (!form.descricao.trim()) novosErros.descricao = "Informe a descrição.";
-    if (!form.categoria) novosErros.categoria = "Selecione a categoria.";
-    if (!form.carteiraId) novosErros.carteira = "Selecione a carteira.";
-    if (!form.data) novosErros.data = "Informe a data.";
+    if (!form.descricao.trim()) novosErros.descricao = t("lancamento.informeDescricao");
+    if (!form.categoria) novosErros.categoria = t("lancamento.selecioneCategoria");
+    if (!form.carteiraId) novosErros.carteira = t("lancamento.selecioneCarteira");
+    if (!form.data) novosErros.data = t("lancamento.informeData");
 
     const valorNumerico = converterValor(form.valor);
 
     if (!form.valor.trim()) {
-      novosErros.valor = "Informe o valor.";
+      novosErros.valor = t("lancamento.informeValor");
     } else if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
-      novosErros.valor = "Informe um valor maior que zero.";
+      novosErros.valor = t("lancamento.valorMaiorQueZero");
     }
 
     return novosErros;
@@ -177,25 +179,25 @@ export default function ModalReceita({
         recorrente: form.recorrente,
       });
     } catch (erro) {
-      setErroEnvio(erro.message || "Não foi possível salvar a receita.");
+      setErroEnvio(erro.message || t("lancamento.erroSalvarReceita"));
       setSalvando(false);
     }
   }
 
   return (
-    <Modal titulo={editando ? "Editar receita" : "Adicionar receita"} onFechar={onFechar}>
+    <Modal titulo={editando ? t("lancamento.editarReceita") : t("lancamento.adicionarReceita")} onFechar={onFechar}>
       <form className={styles["receitas-form"]} onSubmit={enviar} noValidate>
         {seletorTipo && <div className={styles["receitas-form-campo-largo"]}>{seletorTipo}</div>}
 
         <div className={`form-group ${styles["receitas-form-campo-largo"]}`}>
           <label className="form-label" htmlFor="receita-descricao">
-            Descrição
+            {t("lancamento.descricao")}
           </label>
           <input
             id="receita-descricao"
             name="descricao"
             className="form-input"
-            placeholder="Ex.: Salário do mês"
+            placeholder={t("lancamento.descricaoPlaceholderReceita")}
             value={form.descricao}
             onChange={alterarCampo}
             autoFocus
@@ -208,7 +210,7 @@ export default function ModalReceita({
         <div className="form-group">
           <div className={styles["receitas-label-linha"]}>
             <label className="form-label" htmlFor="receita-categoria">
-              Categoria
+              {t("lancamento.categoria")}
             </label>
             <button
               type="button"
@@ -216,7 +218,7 @@ export default function ModalReceita({
               onClick={() => setGerenciarAberto(true)}
             >
               <Settings2 size={14} aria-hidden="true" />
-              Gerenciar
+              {t("lancamento.gerenciar")}
             </button>
           </div>
           <SeletorOpcoes
@@ -229,7 +231,7 @@ export default function ModalReceita({
               setErros((atual) => ({ ...atual, categoria: undefined }));
             }}
             acaoFinal={{
-              rotulo: "Nova categoria",
+              rotulo: t("lancamento.novaCategoria"),
               icone: <Plus size={16} aria-hidden="true" />,
               onClick: () => setCriandoCategoria(true),
             }}
@@ -241,7 +243,7 @@ export default function ModalReceita({
 
         <div className="form-group">
           <label className="form-label" htmlFor="receita-carteira">
-            Carteira
+            {t("lancamento.carteira")}
           </label>
           <SeletorOpcoes
             id="receita-carteira"
@@ -261,7 +263,7 @@ export default function ModalReceita({
           />
           {semCarteiras && (
             <span className={styles["receitas-erro-campo"]}>
-              Cadastre uma conta na Carteira antes de registrar receitas.
+              {t("lancamento.contaObrigatoriaReceita")}
             </span>
           )}
           {erros.carteira && (
@@ -287,7 +289,7 @@ export default function ModalReceita({
 
         <div className="form-group">
           <label className="form-label" htmlFor="receita-valor">
-            Valor (R$)
+            {t("lancamento.valorReais")}
           </label>
           <input
             id="receita-valor"
@@ -305,7 +307,7 @@ export default function ModalReceita({
 
         <div className="form-group">
           <label className="form-label" htmlFor="receita-data">
-            Data
+            {t("lancamento.data")}
           </label>
           <input
             id="receita-data"
@@ -322,7 +324,7 @@ export default function ModalReceita({
 
         <div className={`form-group ${styles["receitas-form-campo-largo"]}`}>
           <label className="form-label" htmlFor="receita-comentario">
-            Comentário <span className="texto-secundario">(opcional)</span>
+            {t("lancamento.comentario")} <span className="texto-secundario">{t("lancamento.opcional")}</span>
           </label>
           <textarea
             id="receita-comentario"
@@ -330,7 +332,7 @@ export default function ModalReceita({
             className={`form-input ${styles["receitas-textarea"]}`}
             rows={3}
             maxLength={TAMANHO_MAX_COMENTARIO}
-            placeholder="Ex.: adiantamento do 13º"
+            placeholder={t("lancamento.comentarioPlaceholderReceita")}
             value={form.comentario}
             onChange={alterarCampo}
           />
@@ -342,8 +344,7 @@ export default function ModalReceita({
         <div className={styles["receitas-form-campo-largo"]}>
           {jaEhRecorrente ? (
             <p className={`mensagem mensagem-info ${styles["receitas-nota"]}`}>
-              Esta receita faz parte de uma recorrência. Alterá-la aqui não muda os próximos
-              lançamentos; para isso use “Recorrentes”.
+              {t("lancamento.notaRecorrenteReceita")}
             </p>
           ) : (
             <label className={styles["receitas-check"]}>
@@ -354,12 +355,12 @@ export default function ModalReceita({
                 onChange={alterarCampo}
               />
               <span>
-                <strong>Repetir todo mês</strong>
+                <strong>{t("lancamento.repetirTodoMes")}</strong>
                 <small>
                   {diaDaRecorrencia
-                    ? `Lança automaticamente esta receita todo dia ${diaDaRecorrencia}. `
-                    : "Lança automaticamente esta receita todo mês. "}
-                  Você pode pausar ou editar em “Recorrentes”.
+                    ? t("lancamento.repetirDiaReceita", { dia: diaDaRecorrencia })
+                    : t("lancamento.repetirMesReceita")}
+                  {t("lancamento.podePausar")}
                 </small>
               </span>
             </label>
@@ -379,11 +380,11 @@ export default function ModalReceita({
           className={`${styles["receitas-form-acoes"]} ${styles["receitas-form-campo-largo"]}`}
         >
           <button type="button" className="btn btn-secundario" onClick={onFechar}>
-            Cancelar
+            {t("comum.cancelar")}
           </button>
 
           <button type="submit" className="btn btn-primario" disabled={salvando || semCarteiras}>
-            {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Adicionar"}
+            {salvando ? t("comum.salvando") : editando ? t("lancamento.salvarAlteracoes") : t("lancamento.adicionar")}
           </button>
         </div>
       </form>

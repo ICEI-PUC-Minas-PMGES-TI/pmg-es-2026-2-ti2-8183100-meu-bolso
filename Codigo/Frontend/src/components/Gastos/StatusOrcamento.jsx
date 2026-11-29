@@ -1,13 +1,15 @@
     import { CircleCheck, TriangleAlert, OctagonAlert, Pencil, PiggyBank } from "lucide-react";
+    import { useTranslation } from "react-i18next";
 
     import { formatarMoeda } from "../../utils/Gastosutils";
     import styles from "../../pages/Gastos/Gastos.module.css";
 
+    // Ícone + chave de tradução por nível (o texto é resolvido na renderização).
     const MENSAGENS = {
-    ok: { Icone: CircleCheck, texto: "Tudo certo: você está abaixo de 70% do orçamento." },
-    atencao: { Icone: TriangleAlert, texto: "Atenção: você já passou de 70% do orçamento." },
-    critico: { Icone: OctagonAlert, texto: "Cuidado: mais de 90% do orçamento já foi usado." },
-    estourado: { Icone: OctagonAlert, texto: "Orçamento ultrapassado neste mês." },
+    ok: { Icone: CircleCheck, chave: "orcamento.statusOk" },
+    atencao: { Icone: TriangleAlert, chave: "orcamento.statusAtencao" },
+    critico: { Icone: OctagonAlert, chave: "orcamento.statusCritico" },
+    estourado: { Icone: OctagonAlert, chave: "orcamento.statusEstourado" },
     };
 
     export default function StatusOrcamento({
@@ -17,6 +19,7 @@
     carregando,
     onEditar,
     }) {
+    const { t } = useTranslation();
     if (carregando) {
         return (
         <div
@@ -31,13 +34,13 @@
     if (!status) {
         return (
         <section className={`${styles["gastos-card"]} ${styles["gastos-orcamento"]}`}>
-            <h2 className={styles["gastos-painel-titulo"]}>Orçamento do mês</h2>
+            <h2 className={styles["gastos-painel-titulo"]}>{t("orcamento.titulo")}</h2>
 
             <div className={styles["gastos-painel-vazio"]}>
             <PiggyBank size={28} aria-hidden="true" />
-            <p>Defina quanto quer gastar por mês e acompanhe o consumo aqui.</p>
+            <p>{t("orcamento.semOrcamentoTexto")}</p>
             <button type="button" className="btn btn-primario" onClick={onEditar}>
-                Definir orçamento
+                {t("orcamento.definir")}
             </button>
             </div>
         </section>
@@ -46,8 +49,9 @@
 
     const { percentual, restante, nivel, estourado } = status;
     const chaveMensagem = estourado ? "estourado" : nivel;
-    const { Icone, texto } = MENSAGENS[chaveMensagem];
+    const { Icone, chave } = MENSAGENS[chaveMensagem];
     const preenchimento = Math.min(percentual, 100) / 100;
+    const pctArredondado = Math.round(percentual);
 
     return (
         <section
@@ -56,35 +60,35 @@
         }`}
         >
         <div className={styles["gastos-painel-cabecalho"]}>
-            <h2 className={styles["gastos-painel-titulo"]}>Orçamento do mês</h2>
+            <h2 className={styles["gastos-painel-titulo"]}>{t("orcamento.titulo")}</h2>
 
             <button
             type="button"
             className={styles["gastos-botao-icone"]}
             onClick={onEditar}
-            aria-label="Editar orçamento mensal"
-            title="Editar orçamento"
+            aria-label={t("orcamento.editar")}
+            title={t("orcamento.editar")}
             >
             <Pencil size={16} aria-hidden="true" />
             </button>
         </div>
 
         <p className={styles["gastos-orcamento-percentual"]}>
-            {Math.round(percentual)}%
+            {pctArredondado}%
             <span className={styles["gastos-orcamento-percentual-legenda"]}>
             {" "}
-            do orçamento usado
+            {t("orcamento.doOrcamentoUsado")}
             </span>
         </p>
 
         <div
             className={styles["gastos-barra-trilho"]}
             role="progressbar"
-            aria-label="Orçamento utilizado"
+            aria-label={t("orcamento.titulo")}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.min(Math.round(percentual), 100)}
-            aria-valuetext={`${Math.round(percentual)}% do orçamento usado`}
+            aria-valuenow={Math.min(pctArredondado, 100)}
+            aria-valuetext={t("orcamento.percentualUsado", { pct: pctArredondado })}
         >
             <div
             className={styles["gastos-barra-preenchimento"]}
@@ -105,15 +109,15 @@
 
         <dl className={styles["gastos-orcamento-valores"]}>
             <div>
-            <dt>Gasto</dt>
+            <dt>{t("orcamento.gasto")}</dt>
             <dd>{formatarMoeda(totalGasto)}</dd>
             </div>
             <div>
-            <dt>Orçamento</dt>
+            <dt>{t("orcamento.orcamento")}</dt>
             <dd>{formatarMoeda(orcamento)}</dd>
             </div>
             <div>
-            <dt>{estourado ? "Excedido em" : "Restante"}</dt>
+            <dt>{estourado ? t("orcamento.excedido") : t("orcamento.restante")}</dt>
             <dd className={styles["gastos-orcamento-restante"]}>
                 {formatarMoeda(Math.abs(restante))}
             </dd>
@@ -122,7 +126,7 @@
 
         <p className={styles["gastos-orcamento-aviso"]} role="status">
             <Icone size={18} aria-hidden="true" />
-            <span>{texto}</span>
+            <span>{t(chave)}</span>
         </p>
         </section>
     );

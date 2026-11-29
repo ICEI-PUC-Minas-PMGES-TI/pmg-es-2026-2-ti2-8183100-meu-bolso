@@ -21,13 +21,8 @@ import GraficoInvestimento from "./GraficoInvestimento";
 import SeletorGrafico from "./SeletorGrafico";
 import SeletorPrevisao from "./SeletorPrevisao";
 import CardsResumo from "./CardsResumo";
-import { mesAtualChave, mudarMes, NOMES_MESES } from "../../utils/Gastosutils";
-
-// Rótulo curto do mês a partir da chave "AAAA-MM" -> "Mai".
-function rotuloMesCurto(chave) {
-  const mes = Number(chave.slice(5, 7));
-  return NOMES_MESES[mes - 1].slice(0, 3);
-}
+import { mesAtualChave, mudarMes } from "../../utils/Gastosutils";
+import { mesCurto as rotuloMesCurto } from "../../utils/localizacao";
 
 // ============================================================
 // EVOLUÇÃO FINANCEIRA (RF-06)
@@ -45,7 +40,8 @@ function rotuloMesCurto(chave) {
 // ============================================================
 
 function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const idioma = i18n.language; // recalcula rótulos de mês ao trocar o idioma
   const [transacoes, setTransacoes] = useState([]);
   const [aportes, setAportes] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -102,7 +98,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   // escolhido no filtro) e deriva as séries dos gráficos.
   const dadosMensais = useMemo(
     () => agruparPorMes(transacoes, { mesesPrevisao }),
-    [transacoes, mesesPrevisao],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transacoes, mesesPrevisao, idioma],
   );
   const dadosAcumulado = useMemo(
     () => calcularAcumulado(dadosMensais),
@@ -143,7 +140,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       total += aportePorMes.get(chave) ?? 0;
       return { chave, mes: rotuloMesCurto(chave), valor: total };
     });
-  }, [investimentosMensais, mesesInvestimento]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [investimentosMensais, mesesInvestimento, idioma]);
 
   // Totais dos cards de resumo (só o realizado, sem previsto/futuro) e os
   // valores do fim do mês anterior, para a variação percentual. O mês

@@ -1,9 +1,9 @@
 import {
-  NOMES_MESES,
   hojeISO,
   mesAtualChave,
   mudarMes,
 } from "../../utils/Gastosutils";
+import { mesCurto } from "../../utils/localizacao";
 
 // ============================================================
 // DADOS — Evolução Financeira (RF-06)
@@ -37,10 +37,9 @@ export const PREVISAO_PADRAO = 3;
 // do mesmo tamanho ao alternar no seletor.
 export const ALTURA_GRAFICO = 240;
 
-// Rótulo curto do mês a partir da chave "AAAA-MM" -> "Mai"
+// Rótulo curto do mês a partir da chave "AAAA-MM" -> "Mai" (segue o idioma).
 function rotuloMes(chave) {
-  const mes = Number(chave.slice(5, 7));
-  return NOMES_MESES[mes - 1].slice(0, 3);
+  return mesCurto(chave);
 }
 
 // Rótulo com o ano, para o tooltip ("Mai 2027"): com a prospecção,

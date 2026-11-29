@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { formatarMoeda } from "../../utils/Receitasutils";
 import IconeCategoria from "./IconeCategoria";
 import styles from "../../pages/Receitas/Receitas.module.css";
@@ -14,6 +16,7 @@ export default function DistribuicaoCategorias({
   carregando,
   acao,
 }) {
+  const { t } = useTranslation();
   if (carregando) {
     return (
       <div
@@ -28,10 +31,10 @@ export default function DistribuicaoCategorias({
     <section className={`${styles["receitas-card"]} ${styles["receitas-distribuicao"]}`}>
       <div className={styles["receitas-painel-cabecalho"]}>
         <div>
-          <h2 className={styles["receitas-painel-titulo"]}>Receitas por categoria</h2>
+          <h2 className={styles["receitas-painel-titulo"]}>{t("categoriasDistrib.tituloReceita")}</h2>
           {itens.length > 0 && (
             <p className={styles["receitas-painel-legenda"]}>
-              Toque em uma categoria para filtrar a lista.
+              {t("categoriasDistrib.toqueParaFiltrar")}
             </p>
           )}
         </div>
@@ -40,7 +43,7 @@ export default function DistribuicaoCategorias({
 
       {itens.length === 0 ? (
         <div className={styles["receitas-painel-vazio"]}>
-          <p>As receitas do mês aparecem aqui, agrupadas por categoria.</p>
+          <p>{t("categoriasDistrib.vazioReceita")}</p>
         </div>
       ) : (
         <ul className={styles["receitas-distribuicao-lista"]}>
@@ -65,7 +68,7 @@ export default function DistribuicaoCategorias({
                     <span className={styles["receitas-distribuicao-nome"]}>
                       {item.categoria}
                       <span className={styles["receitas-distribuicao-qtd"]}>
-                        {item.quantidade} {item.quantidade === 1 ? "receita" : "receitas"}
+                        {t("categoriasDistrib.qtdReceita", { count: item.quantidade })}
                       </span>
                     </span>
 

@@ -46,6 +46,18 @@ export function formatadorNumero(opcoes = {}) {
   return cacheNumero.get(chave);
 }
 
+/**
+ * Abreviação do mês no idioma atual a partir da chave "AAAA-MM".
+ * Ex.: "2026-11" -> "nov." (pt) / "Nov" (en). Primeira letra maiúscula e
+ * sem ponto final, para caber nos eixos dos gráficos.
+ */
+export function mesCurto(chave) {
+  const [ano, mes] = String(chave).split("-").map(Number);
+  const data = new Date(ano, (mes || 1) - 1, 15);
+  const texto = formatadorData({ month: "short" }).format(data).replace(/\.$/, "");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 /** Mapeia a contagem para a categoria de plural simples (1 = singular). */
 export const paraPlural = (n) => (n === 1 ? 1 : 2);
 
