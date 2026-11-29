@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./EvolucaoFinanceira.module.css";
 import { formatarReal, formatarEixo, calcularEscala } from "./formatacao";
@@ -11,12 +12,14 @@ const LARGURA_TOOLTIP = 150; // largura do tooltip (passada no style)
 
 // Gráfico de linha: total guardado acumulado ao longo dos meses.
 function GraficoEvolucao({
-  titulo = "Total guardado",
+  titulo,
   subtitulo,
   dados = [],
   altura = 240,
   acoes = null,
 }) {
+  const { t } = useTranslation();
+  const tituloGrafico = titulo ?? t("dashboard.totalGuardado");
   const { ref, largura } = useLarguraGrafico();
   const [pontoAtivo, setPontoAtivo] = useState(null);
 
@@ -107,7 +110,7 @@ function GraficoEvolucao({
     <div className={`card ${styles.card}`}>
       <div className={styles.topo}>
         <div className={styles.cardTopo}>
-          <h3>{titulo}</h3>
+          <h3>{tituloGrafico}</h3>
           <p className="texto-secundario texto-pequeno">{subtitulo}</p>
         </div>
         {acoes}
@@ -119,10 +122,10 @@ function GraficoEvolucao({
           width={largura}
           height={altura}
           role="img"
-          aria-label={`${titulo}: ${dados
+          aria-label={`${tituloGrafico}: ${dados
             .map(
               (d) =>
-                `${d.mesCompleto ?? d.mes}${d.projetado ? " (previsão)" : ""} ${formatarReal(d.valor)}`,
+                `${d.mesCompleto ?? d.mes}${d.projetado ? t("dashboard.previsaoParenteses") : ""} ${formatarReal(d.valor)}`,
             )
             .join(", ")}`}
           onPointerMove={handleMouseMove}
@@ -222,7 +225,7 @@ function GraficoEvolucao({
           >
             <span className={styles.tooltipMes}>
               {ponto.mesCompleto ?? ponto.mes}
-              {ponto.projetado ? " · previsão" : ""}
+              {ponto.projetado ? t("dashboard.previsaoSufixo") : ""}
             </span>
             <strong className={styles.tooltipValor}>
               {formatarReal(ponto.valor)}
@@ -230,7 +233,7 @@ function GraficoEvolucao({
             {/* Mês atual com recorrências ainda por cair: saldo esperado no fim do mês */}
             {ponto.valorPrevistoFimMes != null && (
               <span className={styles.tooltipMes}>
-                Fim do mês: {formatarReal(ponto.valorPrevistoFimMes)}
+                {t("dashboard.fimDoMes", { valor: formatarReal(ponto.valorPrevistoFimMes) })}
               </span>
             )}
           </div>

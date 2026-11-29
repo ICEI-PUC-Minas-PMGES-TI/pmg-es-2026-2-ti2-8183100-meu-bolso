@@ -85,6 +85,105 @@ export default {
     boaNoite: "Boa noite",
     usuarioPadrao: "usuário",
     subtitulo: "Veja para onde seu dinheiro foi e o que ainda dá para fazer neste mês.",
+
+    // Cards de resumo (topo)
+    saldoAtual: "Saldo atual",
+    guardado: "Guardado",
+    receitasMes: "Receitas do mês",
+    gastosMes: "Gastos do mês",
+    vsMesAnterior: "vs. mês anterior",
+
+    // Evolução financeira
+    evolucaoAria: "Evolução financeira",
+    carregandoEvolucao: "Carregando sua evolução...",
+    naoCarregouTitulo: "Não foi possível carregar",
+    erroEvolucao: "Não foi possível carregar a evolução financeira.",
+    semTransacoesTitulo: "Ainda não há transações",
+    semTransacoesTexto:
+      "Registre seus gastos e receitas para ver a evolução do seu dinheiro ao longo dos meses.",
+    saldoDeEPrevisao: "Saldo de {{meses}} e previsão para {{previsao}}",
+    saldoAcumuladoEm: "Saldo acumulado em {{meses}}",
+    mes_one: "{{count}} mês",
+    mes_other: "{{count}} meses",
+
+    // Seletor de gráfico
+    escolhaGrafico: "Escolha o gráfico",
+    graficoBarrasAria: "Gráfico de barras (gastos e renda)",
+    graficoBarrasTitulo: "Gastos e renda",
+    graficoLinhaAria: "Gráfico de linha (saldo acumulado)",
+    graficoLinhaTitulo: "Saldo acumulado",
+    graficoInvestimentoAria: "Gráfico de investimentos",
+    graficoInvestimentoTitulo: "Investimentos",
+
+    // Seletor de previsão
+    periodoPrevisao: "Período da previsão",
+    previsaoProximos: "Previsão para os próximos {{rotulo}}",
+    opt3meses: "3 meses",
+    opt6meses: "6 meses",
+    opt1ano: "1 ano",
+
+    // Gráfico de barras
+    gastosRendaPorMes: "Gastos e renda por mês",
+    renda: "Renda",
+    gastos: "Gastos",
+    previsto: "Previsto",
+    rendaLabel: "Renda:",
+    gastosLabel: "Gastos:",
+    previsaoSufixo: " · previsão",
+    valorPrevisto: "{{valor}} previsto",
+    valorMaisPrevisto: "{{realizado}} + {{previsto}} previsto",
+
+    // Gráfico de linha (saldo acumulado / total guardado)
+    totalGuardado: "Total guardado",
+    previsaoParenteses: " (previsão)",
+    fimDoMes: "Fim do mês: {{valor}}",
+
+    // Gráfico de investimentos
+    totalInvestido: "Total investido",
+    nenhumInvestimento: "Nenhum investimento ainda",
+    nenhumInvestimentoTexto:
+      "Marque uma meta como investimento para acompanhar seus aportes aqui.",
+    aportesUltimoMes: "Aportes acumulados no último mês",
+    aportesUltimosMeses: "Aportes acumulados nos últimos {{count}} meses",
+
+    // Minha árvore
+    minhaArvore: "Minha árvore",
+    escolherMeta: "Escolher meta",
+    corArvore: "Cor da árvore",
+    corRosa: "Rosa",
+    corBranca: "Branca",
+    corAmarela: "Amarela",
+    corVerde: "Verde",
+    naoSalvouCor: "Não foi possível salvar a cor",
+    carregandoArvore: "Carregando árvore...",
+    naoCarregouMeta: "Não foi possível carregar a meta.",
+    planteProximaMeta: "Plante sua próxima meta",
+    crieMetaParaPlantar: "Crie uma meta para plantar sua árvore",
+    irParaMetas: "Ir para Metas",
+    sementeAlt: "Semente da árvore da meta",
+    arvoreAlt: "Árvore da meta {{nome}}, {{pct}}% concluída",
+    arvoreProgresso: "{{atual}} de {{alvo}} · {{pct}}%",
+
+    // Cotações
+    cotacoes: "Cotações",
+    escolherMoedas: "Escolher moedas",
+    moedasSelecionadas: "{{atual}} de {{max}} selecionadas",
+    carregandoCotacoes: "Carregando cotações...",
+    cotacoesIndisponiveis: "Cotações indisponíveis no momento",
+
+    // Meus cartões
+    meusCartoes: "Meus cartões",
+    verTodos: "Ver todos",
+    carregandoCartoes: "Carregando cartões...",
+    naoCarregouCartoes: "Não foi possível carregar os cartões.",
+    nenhumCartaoDestaque: "Nenhum cartão em destaque.",
+    irParaCarteiras: "Ir para Carteiras",
+    credito: "Crédito",
+    debito: "Débito",
+    faturaAtual: "Fatura atual",
+    saldoConta: "Saldo · {{conta}}",
+    limiteUtilizado: "Limite utilizado",
+    limitePctValor: "{{pct}}% · {{valor}}",
   },
 
   movimentacoes: {

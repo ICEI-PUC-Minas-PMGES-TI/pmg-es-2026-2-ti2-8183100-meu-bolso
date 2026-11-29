@@ -85,6 +85,105 @@ export default {
     boaNoite: "Good evening",
     usuarioPadrao: "user",
     subtitulo: "See where your money went and what you can still do this month.",
+
+    // Summary cards (top)
+    saldoAtual: "Current balance",
+    guardado: "Saved",
+    receitasMes: "Income this month",
+    gastosMes: "Expenses this month",
+    vsMesAnterior: "vs. last month",
+
+    // Financial evolution
+    evolucaoAria: "Financial evolution",
+    carregandoEvolucao: "Loading your evolution...",
+    naoCarregouTitulo: "Could not load",
+    erroEvolucao: "Could not load the financial evolution.",
+    semTransacoesTitulo: "No transactions yet",
+    semTransacoesTexto:
+      "Record your expenses and income to see how your money evolves over the months.",
+    saldoDeEPrevisao: "Balance of {{meses}} and forecast for {{previsao}}",
+    saldoAcumuladoEm: "Accumulated balance over {{meses}}",
+    mes_one: "{{count}} month",
+    mes_other: "{{count}} months",
+
+    // Chart selector
+    escolhaGrafico: "Choose the chart",
+    graficoBarrasAria: "Bar chart (expenses and income)",
+    graficoBarrasTitulo: "Expenses and income",
+    graficoLinhaAria: "Line chart (accumulated balance)",
+    graficoLinhaTitulo: "Accumulated balance",
+    graficoInvestimentoAria: "Investments chart",
+    graficoInvestimentoTitulo: "Investments",
+
+    // Forecast selector
+    periodoPrevisao: "Forecast period",
+    previsaoProximos: "Forecast for the next {{rotulo}}",
+    opt3meses: "3 months",
+    opt6meses: "6 months",
+    opt1ano: "1 year",
+
+    // Bar chart
+    gastosRendaPorMes: "Expenses and income per month",
+    renda: "Income",
+    gastos: "Expenses",
+    previsto: "Forecast",
+    rendaLabel: "Income:",
+    gastosLabel: "Expenses:",
+    previsaoSufixo: " · forecast",
+    valorPrevisto: "{{valor}} forecast",
+    valorMaisPrevisto: "{{realizado}} + {{previsto}} forecast",
+
+    // Line chart (accumulated balance / total saved)
+    totalGuardado: "Total saved",
+    previsaoParenteses: " (forecast)",
+    fimDoMes: "End of month: {{valor}}",
+
+    // Investments chart
+    totalInvestido: "Total invested",
+    nenhumInvestimento: "No investment yet",
+    nenhumInvestimentoTexto:
+      "Mark a goal as an investment to track your contributions here.",
+    aportesUltimoMes: "Contributions accumulated in the last month",
+    aportesUltimosMeses: "Contributions accumulated over the last {{count}} months",
+
+    // My tree
+    minhaArvore: "My tree",
+    escolherMeta: "Choose goal",
+    corArvore: "Tree color",
+    corRosa: "Pink",
+    corBranca: "White",
+    corAmarela: "Yellow",
+    corVerde: "Green",
+    naoSalvouCor: "Could not save the color",
+    carregandoArvore: "Loading tree...",
+    naoCarregouMeta: "Could not load the goal.",
+    planteProximaMeta: "Plant your next goal",
+    crieMetaParaPlantar: "Create a goal to plant your tree",
+    irParaMetas: "Go to Goals",
+    sementeAlt: "Goal tree seed",
+    arvoreAlt: "Tree of goal {{nome}}, {{pct}}% complete",
+    arvoreProgresso: "{{atual}} of {{alvo}} · {{pct}}%",
+
+    // Quotes
+    cotacoes: "Exchange rates",
+    escolherMoedas: "Choose currencies",
+    moedasSelecionadas: "{{atual}} of {{max}} selected",
+    carregandoCotacoes: "Loading rates...",
+    cotacoesIndisponiveis: "Rates unavailable right now",
+
+    // My cards
+    meusCartoes: "My cards",
+    verTodos: "View all",
+    carregandoCartoes: "Loading cards...",
+    naoCarregouCartoes: "Could not load the cards.",
+    nenhumCartaoDestaque: "No featured card.",
+    irParaCarteiras: "Go to Wallets",
+    credito: "Credit",
+    debito: "Debit",
+    faturaAtual: "Current bill",
+    saldoConta: "Balance · {{conta}}",
+    limiteUtilizado: "Limit used",
+    limitePctValor: "{{pct}}% · {{valor}}",
   },
 
   movimentacoes: {

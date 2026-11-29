@@ -25,10 +25,11 @@ import {
 // ============================================================
 
 // Horizontes da prospecção oferecidos no filtro (meses à frente).
+// `chaveRotulo` aponta para a tradução; o texto é resolvido na renderização.
 export const OPCOES_PREVISAO = [
-  { meses: 3, rotulo: "3 meses" },
-  { meses: 6, rotulo: "6 meses" },
-  { meses: 12, rotulo: "1 ano" },
+  { meses: 3, chaveRotulo: "dashboard.opt3meses" },
+  { meses: 6, chaveRotulo: "dashboard.opt6meses" },
+  { meses: 12, chaveRotulo: "dashboard.opt1ano" },
 ];
 export const PREVISAO_PADRAO = 3;
 

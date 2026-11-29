@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { TrendingUp, AlertCircle } from "lucide-react";
 
 import styles from "./EvolucaoFinanceira.module.css";
@@ -44,6 +45,7 @@ function rotuloMesCurto(chave) {
 // ============================================================
 
 function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = null }) {
+  const { t } = useTranslation();
   const [transacoes, setTransacoes] = useState([]);
   const [aportes, setAportes] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -83,9 +85,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
         setAportes(extrairAportesInvestimento(metas, movimentacoes));
       } catch (e) {
         if (ativo) {
-          setErro(
-            e?.message ?? "Não foi possível carregar a evolução financeira.",
-          );
+          setErro(e?.message ?? t("dashboard.erroEvolucao"));
         }
       } finally {
         if (ativo) setCarregando(false);
@@ -189,11 +189,14 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   // Meses até o atual x meses futuros (prospecção das recorrências).
   const mesesFuturos = dadosMensais.filter((d) => d.futuro).length;
   const mesesAteHoje = dadosMensais.length - mesesFuturos;
-  const plural = (n) => `${n} ${n === 1 ? "mês" : "meses"}`;
+  const plural = (n) => t("dashboard.mes", { count: n });
   const subtituloAcumulado =
     mesesFuturos > 0
-      ? `Saldo de ${plural(mesesAteHoje)} e previsão para ${plural(mesesFuturos)}`
-      : `Saldo acumulado em ${plural(mesesAteHoje)}`;
+      ? t("dashboard.saldoDeEPrevisao", {
+          meses: plural(mesesAteHoje),
+          previsao: plural(mesesFuturos),
+        })
+      : t("dashboard.saldoAcumuladoEm", { meses: plural(mesesAteHoje) });
 
   const seletor = (
     <SeletorGrafico ativo={graficoAtivo} aoMudar={setGraficoAtivo} />
@@ -212,7 +215,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     if (carregando) {
       return (
         <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">Carregando sua evolução...</p>
+          <p className="texto-secundario">{t("dashboard.carregandoEvolucao")}</p>
         </div>
       );
     }
@@ -221,7 +224,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       return (
         <div className={`card ${styles.estado}`}>
           <AlertCircle size={32} className={styles.estadoIconeErro} aria-hidden="true" />
-          <p className={styles.estadoTitulo}>Não foi possível carregar</p>
+          <p className={styles.estadoTitulo}>{t("dashboard.naoCarregouTitulo")}</p>
           <p className="texto-secundario">{erro}</p>
         </div>
       );
@@ -253,11 +256,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       return (
         <div className={`card ${styles.estado}`}>
           <TrendingUp size={32} className={styles.estadoIcone} aria-hidden="true" />
-          <p className={styles.estadoTitulo}>Ainda não há transações</p>
-          <p className="texto-secundario">
-            Registre seus gastos e receitas para ver a evolução do seu
-            dinheiro ao longo dos meses.
-          </p>
+          <p className={styles.estadoTitulo}>{t("dashboard.semTransacoesTitulo")}</p>
+          <p className="texto-secundario">{t("dashboard.semTransacoesTexto")}</p>
         </div>
       );
     }
@@ -282,7 +282,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   }
 
   return (
-    <section className={styles.evolucao} aria-label="Evolução financeira">
+    <section className={styles.evolucao} aria-label={t("dashboard.evolucaoAria")}>
       {mostrarResumo && !carregando && !erro && (
         <CardsResumo resumo={resumo} />
       )}

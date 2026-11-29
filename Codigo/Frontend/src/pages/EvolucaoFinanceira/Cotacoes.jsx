@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, ArrowDown, Settings2 } from "lucide-react";
 
 import styles from "./Cotacoes.module.css";
+import { formatadorNumero, localeAtual } from "../../utils/localizacao";
 import {
   obterCotacoes,
   MOEDAS_DISPONIVEIS,
@@ -44,19 +46,19 @@ function salvarEscolha(codigos) {
 
 function formatarBRL(valor) {
   // Moedas que valem menos de R$ 1 (ex.: Iene, Peso) precisam de mais casas
-  // para não exibir "R$ 0,00".
+  // para não exibir "R$ 0,00". Formato segue o idioma atual.
   const casas = Math.abs(valor) < 1 ? 4 : 2;
-  return valor.toLocaleString("pt-BR", {
+  return formatadorNumero({
     style: "currency",
     currency: "BRL",
     minimumFractionDigits: casas,
     maximumFractionDigits: casas,
-  });
+  }).format(valor);
 }
 
-// Variação com 2 casas e vírgula, sempre com sinal (ex.: +0,35% / -1,20%).
+// Variação com 2 casas, sempre com sinal (ex.: +0,35% / -1,20%), no idioma atual.
 function formatarVariacao(valor) {
-  const texto = Math.abs(valor).toLocaleString("pt-BR", {
+  const texto = Math.abs(valor).toLocaleString(localeAtual(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -65,6 +67,7 @@ function formatarVariacao(valor) {
 }
 
 function Cotacoes() {
+  const { t } = useTranslation();
   const [escolha, setEscolha] = useState(lerEscolha);
   const [cotacoes, setCotacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -126,12 +129,12 @@ function Cotacoes() {
   return (
     <section className={`card ${styles.bloco}`} aria-labelledby="cotacoes-titulo">
       <div className={styles.cabecalho}>
-        <h3 id="cotacoes-titulo">Cotações</h3>
+        <h3 id="cotacoes-titulo">{t("dashboard.cotacoes")}</h3>
         <button
           type="button"
           className={styles.botaoAjustes}
           onClick={abrirEdicao}
-          aria-label="Escolher moedas"
+          aria-label={t("dashboard.escolherMoedas")}
         >
           <Settings2 size={18} aria-hidden="true" />
         </button>
@@ -140,7 +143,7 @@ function Cotacoes() {
       {editando ? (
         <div className={styles.editor}>
           <p className={styles.contador}>
-            {rascunho.length} de {MAX_MOEDAS} selecionadas
+            {t("dashboard.moedasSelecionadas", { atual: rascunho.length, max: MAX_MOEDAS })}
           </p>
           <div className={styles.grade}>
             {MOEDAS_DISPONIVEIS.map(({ codigo, nome }) => {
@@ -171,7 +174,7 @@ function Cotacoes() {
               className="btn btn-secundario"
               onClick={() => setEditando(false)}
             >
-              Cancelar
+              {t("comum.cancelar")}
             </button>
             <button
               type="button"
@@ -179,17 +182,17 @@ function Cotacoes() {
               onClick={salvar}
               disabled={rascunho.length === 0}
             >
-              Salvar
+              {t("comum.salvar")}
             </button>
           </div>
         </div>
       ) : carregando ? (
         <div className={styles.estado}>
-          <p className="texto-secundario">Carregando cotações...</p>
+          <p className="texto-secundario">{t("dashboard.carregandoCotacoes")}</p>
         </div>
       ) : erro ? (
         <div className={styles.estado} role="alert">
-          <p className="texto-secundario">Cotações indisponíveis no momento</p>
+          <p className="texto-secundario">{t("dashboard.cotacoesIndisponiveis")}</p>
         </div>
       ) : (
         <ul className={styles.lista}>
