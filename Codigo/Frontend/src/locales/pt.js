@@ -56,8 +56,12 @@ export default {
     marca: "Meu Bolso",
     abrirMenuPerfil: "Abrir menu do perfil",
     editarPerfil: "Editar perfil",
+    resumoEmail: "Resumo por e-mail",
+    meuPomar: "Meu pomar",
     sair: "Sair",
     navegacaoPrincipal: "Navegação principal",
+    temaClaro: "Tema claro",
+    temaEscuro: "Tema escuro",
     usuarioPadrao: "Usuário",
   },
 
