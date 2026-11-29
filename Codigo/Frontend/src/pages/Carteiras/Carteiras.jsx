@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   CreditCard,
@@ -40,6 +41,8 @@ function normalizarListaDinheiro(lista) {
 }
 
 function Carteiras() {
+  const navigate = useNavigate();
+
   const [itemSelecionado, setItemSelecionado] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [painelContasAberto, setPainelContasAberto] = useState(false);
@@ -467,7 +470,9 @@ function Carteiras() {
         contaAssociada={contaAssociada}
         onFechar={() => setItemSelecionado(null)}
         onVerMovimentacoes={() => {
-          // Depende da página de movimentações com filtro por item (futuro).
+          // Vai para a página de Movimentações já filtrada por esta conta/cartão.
+          const id = itemSelecionado?.id;
+          if (id) navigate(`/movimentacoes?carteira=${encodeURIComponent(id)}`);
         }}
         onEditar={() => abrirEdicao(itemSelecionado)}
         onExcluir={() => excluirItem(itemSelecionado)}

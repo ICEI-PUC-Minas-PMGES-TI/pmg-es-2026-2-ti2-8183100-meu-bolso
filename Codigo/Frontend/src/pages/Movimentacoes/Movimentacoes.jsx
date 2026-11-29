@@ -97,9 +97,16 @@ export default function Movimentacoes() {
 
   const [mesSelecionado, setMesSelecionado] = useState(mesAtualChave);
   const [formasPagamento, setFormasPagamento] = useState([]);
-  const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
+  // Filtro de carteira pode vir pré-selecionado pela URL (?carteira=<id>),
+  // quando chega do botão "Ver todas as movimentações" de uma conta/cartão.
+  const carteiraDaUrl = searchParams.get("carteira") ?? "";
+  const [filtros, setFiltros] = useState(() =>
+    carteiraDaUrl ? { ...FILTROS_INICIAIS, carteira: carteiraDaUrl } : FILTROS_INICIAIS,
+  );
   const [ordenacao, setOrdenacao] = useState(ORDENACAO_INICIAL);
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // Abre o painel de filtros já expandido quando chega com carteira pela URL,
+  // para o usuário enxergar o filtro ativo (e poder limpá-lo).
+  const [filtrosAbertos, setFiltrosAbertos] = useState(Boolean(carteiraDaUrl));
   const [orcamentoMes, setOrcamentoMes] = useState(0);
   // Aba do card "Por categoria"
   const [abaCategorias, setAbaCategorias] = useState(
