@@ -9,10 +9,12 @@ import {
   CheckCircle2,
   CalendarClock,
   Trash2,
+  PartyPopper,
 } from "lucide-react";
 
 import ModalNovaMeta from "../../components/ModalNovaMeta/ModalNovaMeta";
 import ModalMovimentarMeta from "../../components/ModalMovimentarMeta/ModalMovimentarMeta";
+import ModalConclusaoMeta from "../../components/ModalConclusaoMeta/ModalConclusaoMeta";
 import PainelDetalhesMeta from "../../components/PainelDetalhesMeta/PainelDetalhesMeta";
 import CardReserva from "../../components/ReservaEmergencia/CardReserva";
 import ConviteReserva from "../../components/ReservaEmergencia/ConviteReserva";
@@ -25,6 +27,7 @@ import {
   excluirMeta as excluirMetaApi,
   movimentarMeta,
   listarMovimentacoesMeta,
+  concluirMeta as concluirMetaApi,
 } from "../../service/Api";
 
 import {
@@ -274,6 +277,32 @@ function Metas() {
     setMetaEmMovimentacao(null);
   }
 
+  // Modal de parabéns: aberto quando uma meta atinge o alvo. Guarda a meta que
+  // disparou. `concluindoMeta` desabilita os botões enquanto o back-end grava.
+  const [metaParabens, setMetaParabens] = useState(null);
+  const [concluindoMeta, setConcluindoMeta] = useState(false);
+
+  // Marca a meta como concluída no back-end (grava a conquista do Pomar) e a
+  // move para a seção Concluídas. Usada tanto pelo modal de parabéns quanto
+  // pelo aviso "clique aqui para marcar como concluída" no cartão.
+  async function concluir(meta) {
+    setConcluindoMeta(true);
+    try {
+      const concluida = normalizarMeta(await concluirMetaApi(meta._id));
+      setMetas((lista) =>
+        lista.map((m) => (m._id === meta._id ? { ...m, ...concluida } : m))
+      );
+      setMetaSelecionada((atual) =>
+        atual && atual._id === meta._id ? { ...atual, ...concluida } : atual
+      );
+      setMetaParabens(null);
+    } catch (e) {
+      alert(e.message || "Não foi possível concluir a meta.");
+    } finally {
+      setConcluindoMeta(false);
+    }
+  }
+
   // Abre o painel de detalhes e carrega o histórico de movimentações da meta
   // a partir do back-end (persistido e isolado por usuário).
   async function abrirPainel(meta) {
@@ -326,17 +355,24 @@ function Metas() {
     // A resposta traz a meta inteira já recalculada (na reserva: nível e meses cobertos).
     const metaAtualizada = normalizarMeta(resposta.meta);
 
-    // Detecta a transição para "concluída" (cruzou de <100% para 100%)
-    // para disparar a animação de celebração.
+    // Detecta a transição para 100% (cruzou de <100% para >=100% agora).
+    // Atingir o alvo não conclui a meta sozinho: dispara a animação e abre o
+    // modal de parabéns para o usuário decidir (só para objetivos, não reserva).
     const progressoAntes = calcularProgresso(meta.valorAtual, meta.valorAlvo);
     const progressoDepois = calcularProgresso(novoValorAtual, meta.valorAlvo);
-    if (progressoAntes < 100 && progressoDepois >= 100) {
+    const atingiuAgora = progressoAntes < 100 && progressoDepois >= 100;
+    if (atingiuAgora && !ehReserva(meta)) {
       celebrarConclusao(meta._id);
     }
 
     setMetas((lista) =>
       lista.map((m) => (m._id === meta._id ? { ...m, ...metaAtualizada } : m))
     );
+
+    // Abre o modal de parabéns depois de atualizar a lista, já com a meta nova.
+    if (atingiuAgora && !ehReserva(meta)) {
+      setMetaParabens({ ...meta, ...metaAtualizada });
+    }
 
     // Adiciona a movimentação recém-criada ao histórico (mais recente primeiro).
     const novaMov = movParaPainel(resposta.movimentacao);
@@ -541,7 +577,10 @@ function Metas() {
                 meta.valorAtual,
                 meta.valorAlvo
               );
-              const concluida = progresso >= 100;
+              // "Alcançada" = atingiu o valor-alvo mas segue ativa (o usuário
+              // escolheu continuar juntando). A conclusão formal (concluidaEm)
+              // é feita à parte e move a meta para a seção "Concluídas".
+              const alcancada = progresso >= 100;
               const animar = recemConcluidas.has(meta._id);
               const prazo = descreverPrazo(meta.prazo);
 
@@ -549,7 +588,7 @@ function Metas() {
                 <article
                   key={meta._id}
                   className={`card card-interativo ${styles.cardMeta} ${
-                    concluida ? styles.cardConcluida : ""
+                    alcancada ? styles.cardConcluida : ""
                   } ${animar ? styles.cardCelebrar : ""}`}
                   role="button"
                   tabIndex={0}
@@ -561,15 +600,15 @@ function Metas() {
                     }
                   }}
                   aria-label={`Abrir detalhes da meta ${meta.nome}${
-                    concluida ? " (concluída)" : ""
+                    alcancada ? " (alcançada)" : ""
                   }`}
                 >
                   <header className={styles.metaTopo}>
                     <h3>{meta.nome}</h3>
-                    {concluida ? (
+                    {alcancada ? (
                       <span className={styles.badgeConcluida}>
                         <CheckCircle2 size={14} aria-hidden="true" />
-                        Concluída
+                        Alcançada
                       </span>
                     ) : (
                       <span
@@ -582,15 +621,15 @@ function Metas() {
                     )}
                   </header>
 
-                  {/* Prazo da meta (vencido em destaque se ainda não concluída) */}
+                  {/* Prazo da meta (vencido em destaque se ainda não alcançada) */}
                   {prazo && (
                     <p
                       className={`${styles.metaPrazo} ${
-                        prazo.vencido && !concluida ? styles.metaPrazoVencido : ""
+                        prazo.vencido && !alcancada ? styles.metaPrazoVencido : ""
                       }`}
                     >
                       <CalendarClock size={14} aria-hidden="true" />
-                      {concluida ? prazo.data : prazo.texto}
+                      {alcancada ? prazo.data : prazo.texto}
                     </p>
                   )}
 
@@ -598,7 +637,7 @@ function Metas() {
                   <div className={styles.progresso}>
                     <div
                       className={`${styles.progressoBarra} ${
-                        concluida ? styles.progressoBarraConcluida : ""
+                        alcancada ? styles.progressoBarraConcluida : ""
                       }`}
                       style={{ width: `${progresso}%` }}
                     />
@@ -616,6 +655,25 @@ function Metas() {
                       {Math.round(progresso)}%
                     </span>
                   </div>
+
+                  {/* Meta que atingiu o alvo mas o usuário escolheu continuar
+                      juntando: fica em andamento, com um aviso para marcar
+                      como concluída quando quiser. */}
+                  {alcancada && (
+                    <button
+                      type="button"
+                      className={styles.avisoConcluir}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        concluir(meta);
+                      }}
+                      disabled={concluindoMeta}
+                    >
+                      <PartyPopper size={15} aria-hidden="true" />
+                      Você já concluiu a meta. Clique aqui para marcar como
+                      concluída.
+                    </button>
+                  )}
 
                   <div className={styles.metaAcoes}>
                     <button
@@ -679,16 +737,46 @@ function Metas() {
                 </p>
 
                 <div className={styles.metaValores}>
+                  <span>
+                    <strong>{formatarMoeda(meta.valorAtual)}</strong>
+                    <span className="texto-secundario texto-pequeno">
+                      {" "}
+                      guardados
+                    </span>
+                  </span>
                   <span className="texto-secundario texto-pequeno">
-                    Meta de <strong>{formatarMoeda(meta.valorAlvo)}</strong>
+                    Meta de {formatarMoeda(meta.valorAlvo)}
                   </span>
                 </div>
 
                 <div className={styles.metaAcoes}>
+                  {/* Meta concluída ainda tem o dinheiro guardado. Para poder
+                      excluí-la é preciso retirar o valor antes (o back-end
+                      bloqueia a exclusão com saldo > 0); por isso o botão
+                      Movimentar também aparece aqui. */}
+                  {Number(meta.valorAtual ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-secundario"
+                      onClick={() => abrirMovimentacao(meta)}
+                    >
+                      <ArrowLeftRight size={16} aria-hidden="true" />
+                      Movimentar
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     className="btn btn-secundario"
                     onClick={() => {
+                      const temSaldo = Number(meta.valorAtual ?? 0) > 0;
+                      if (temSaldo) {
+                        window.alert(
+                          `Esta meta ainda tem ${formatarMoeda(meta.valorAtual)} guardados. ` +
+                            "Retire o valor em Movimentar antes de excluí-la."
+                        );
+                        return;
+                      }
                       const confirmado = window.confirm(
                         `Excluir a meta "${meta.nome}"? Esta ação não pode ser desfeita.`
                       );
@@ -737,6 +825,15 @@ function Metas() {
         meta={metaEmMovimentacao}
         onFechar={fecharMovimentacao}
         onConfirmar={confirmarMovimentacao}
+      />
+
+      {/* Parabéns ao atingir o alvo: concluir agora ou continuar juntando. */}
+      <ModalConclusaoMeta
+        aberto={Boolean(metaParabens)}
+        meta={metaParabens}
+        ocupado={concluindoMeta}
+        onConcluir={() => metaParabens && concluir(metaParabens)}
+        onContinuar={() => setMetaParabens(null)}
       />
 
       {/* Painel lateral de detalhes da meta: resumo + movimentações.

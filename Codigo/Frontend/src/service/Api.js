@@ -202,6 +202,16 @@ export async function listarMovimentacoesMeta(id) {
   return requisicao(`/api/metas/${id}/movimentacoes`, { autenticado: true });
 }
 
+// Conclui a meta (decisão do usuário). Atingir o valor-alvo não conclui
+// sozinho: o usuário escolhe quando marcar como concluída. Devolve a meta já
+// com concluidaEm; o back-end grava a conquista do Pomar.
+export async function concluirMeta(id) {
+  return requisicao(`/api/metas/${id}/concluir`, {
+    metodo: "POST",
+    autenticado: true,
+  });
+}
+
 // Lista as conquistas (metas concluídas) do usuário logado, da mais recente
 // para a mais antiga. Cada item:
 // { metaId, nome, valor, corArvore, criadaEm (pode ser null), concluidaEm }

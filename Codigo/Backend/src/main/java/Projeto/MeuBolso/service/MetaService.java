@@ -10,7 +10,6 @@ import Projeto.MeuBolso.repository.MovimentacaoMetaRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -45,23 +44,43 @@ public class MetaService {
     }
 
     /**
-     * Marca a meta como concluída (uma única vez) quando valorAlvo > 0 e
-     * valorAtual >= valorAlvo, e grava a conquista correspondente. Devolve a
-     * meta (já com concluidaEm, se for o caso) SEM salvar — quem chama decide
-     * o momento do save. Reserva (valorAlvo null) nunca conclui.
-     *
-     * Chamado por todo caminho que salva meta, para a regra valer sempre.
+     * true quando a meta (objetivo, não reserva) atingiu o alvo:
+     * valorAlvo > 0 e valorAtual >= valorAlvo. A reserva de emergência nunca
+     * "atinge" (não tem alvo), então nunca conclui.
      */
-    public Meta marcarConclusaoSeAtingiu(Meta meta) {
-        if (meta.getConcluidaEm() != null) return meta; // já concluída: não reavalia
-        if (meta.isReserva()) return meta;
-
+    public boolean atingiuAlvo(Meta meta) {
+        if (meta.isReserva()) return false;
         BigDecimal alvo = meta.getValorAlvo();
         BigDecimal atual = meta.getValorAtual() == null ? BigDecimal.ZERO : meta.getValorAtual();
-        if (alvo == null || alvo.signum() <= 0 || atual.compareTo(alvo) < 0) return meta;
+        return alvo != null && alvo.signum() > 0 && atual.compareTo(alvo) >= 0;
+    }
+
+    /**
+     * Conclui a meta por decisão explícita do usuário (atingir o alvo não
+     * conclui mais sozinho). Valida que a meta existe, não é reserva, atingiu
+     * o alvo e ainda não está concluída; grava concluidaEm uma única vez e
+     * registra a conquista (para o Pomar). Devolve a meta já salva.
+     */
+    public Meta concluirManualmente(String usuarioId, String metaId) {
+        Meta meta = metaRepository.findByIdAndUsuarioId(metaId, usuarioId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meta não encontrada."));
+
+        if (meta.isReserva()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                "A reserva de emergência não é concluída.");
+        }
+        if (meta.getConcluidaEm() != null) {
+            return meta; // já concluída: idempotente
+        }
+        if (!atingiuAlvo(meta)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                "A meta ainda não atingiu o valor-alvo.");
+        }
 
         meta.setConcluidaEm(Instant.now(clock));
-        return meta;
+        Meta salva = metaRepository.save(meta);
+        registrarConquista(salva);
+        return salva;
     }
 
     /**
@@ -78,21 +97,13 @@ public class MetaService {
     }
 
     /**
-     * Conclui metas antigas que já estão em 100% mas ainda sem concluidaEm
-     * (ex.: atingiram o alvo antes desta funcionalidade existir). Chamado antes
-     * de listar metas ou conquistas. Usa a data atual como conclusão.
+     * Antes a conclusão era automática: atingir o alvo marcava concluidaEm em
+     * qualquer listagem. Agora a conclusão é uma DECISÃO DO USUÁRIO (ver
+     * {@link #concluirManualmente}), então este método não conclui mais nada.
+     * Mantido (sem efeito) para não alterar os pontos que o chamavam.
      */
     public void concluirPendentes(String usuarioId) {
-        List<Meta> metas = metaRepository.findByUsuarioId(usuarioId);
-        for (Meta meta : metas) {
-            if (meta.getConcluidaEm() != null) continue;
-            Meta antes = meta; // referência; marcarConclusao muta e devolve a mesma
-            marcarConclusaoSeAtingiu(meta);
-            if (antes.getConcluidaEm() != null) {
-                metaRepository.save(meta);
-                registrarConquista(meta);
-            }
-        }
+        // Sem efeito: a conclusão agora é manual.
     }
 
     /**
@@ -143,11 +154,9 @@ public class MetaService {
             ? meta.getValorAtual().add(valor)
             : meta.getValorAtual().subtract(valor);
         meta.setValorAtual(novoValor);
-        // Conclusão permanente: ao atingir o alvo, grava concluidaEm uma vez.
-        // Retirada que reduza o valor não desfaz (marcar só avança de null).
-        marcarConclusaoSeAtingiu(meta);
+        // Atingir o alvo NÃO conclui mais a meta: a conclusão é uma decisão do
+        // usuário (POST /api/metas/{id}/concluir). Aqui só salvamos o valor.
         Meta metaSalva = metaRepository.save(meta);
-        registrarConquista(metaSalva);
 
         // Registra a movimentação no histórico.
         String tituloLimpo = titulo == null ? "" : titulo.trim();

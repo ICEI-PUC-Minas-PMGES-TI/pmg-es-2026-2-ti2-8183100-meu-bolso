@@ -123,11 +123,9 @@ public class MetaController {
         if (request.investimento() != null) meta.setInvestimento(request.investimento());
         aplicarDados(meta, request);
 
-        // Pode já nascer concluída se o alvo for atingível (não é o caso normal,
-        // mas mantém a regra válida em todo caminho que salva meta).
-        metaService.marcarConclusaoSeAtingiu(meta);
+        // Atingir o alvo não conclui a meta: a conclusão é manual (ver
+        // POST /{id}/concluir). Metas nascem em andamento.
         Meta salva = metaRepository.save(meta);
-        metaService.registrarConquista(salva);
         return ResponseEntity.status(HttpStatus.CREATED).body(paraResponse(usuarioId, salva));
     }
 
@@ -155,10 +153,9 @@ public class MetaController {
         }
         aplicarDados(meta, request);
 
-        // Editar pode reduzir o valorAlvo e fazer a meta atingir o alvo.
-        metaService.marcarConclusaoSeAtingiu(meta);
+        // Editar pode reduzir o valorAlvo e fazer o progresso chegar a 100%,
+        // mas a conclusão agora é manual (POST /{id}/concluir).
         Meta salva = metaRepository.save(meta);
-        metaService.registrarConquista(salva);
         return paraResponse(usuarioId, salva);
     }
 
@@ -218,6 +215,20 @@ public class MetaController {
             new MovimentacaoAplicadaResponse(
                 paraResponse(usuarioId, aplicada.meta()),
                 paraResponse(aplicada.movimentacao())));
+    }
+
+    /**
+     * Conclui a meta por decisão do usuário. Atingir o valor-alvo não conclui
+     * mais automaticamente: o usuário escolhe continuar juntando ou marcar como
+     * concluída. Grava a conquista (Pomar). Erros de regra usam 422.
+     *  - 404: meta não encontrada
+     *  - 422: é reserva ou ainda não atingiu o alvo
+     */
+    @PostMapping("/{id}/concluir")
+    public MetaResponse concluir(@PathVariable String id, Authentication authentication) {
+        String usuarioId = usuarioAutenticado(authentication).getId();
+        Meta concluida = metaService.concluirManualmente(usuarioId, id);
+        return paraResponse(usuarioId, concluida);
     }
 
     /**

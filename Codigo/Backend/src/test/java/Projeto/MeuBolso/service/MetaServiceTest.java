@@ -138,6 +138,60 @@ class MetaServiceTest {
         verifyNoInteractions(movimentacaoRepository);
     }
 
+    // ---------- conclusão manual ----------
+
+    @Test
+    void atingirOAlvoNaoConcluiNemGravaConquista() {
+        // Alvo 1000, já em 950: um aporte de 50 leva a 1000 (atinge o alvo).
+        meta.setValorAtual(new BigDecimal("950"));
+        metaExiste();
+        gravacaoOk();
+        BigDecimal valor = new BigDecimal("50");
+        when(carteiraService.saldoDe(USUARIO, CONTA)).thenReturn(new BigDecimal("500"));
+        when(carteiraService.ajustarSaldo(USUARIO, CONTA, valor.negate())).thenReturn(true);
+
+        var r = service.movimentar(USUARIO, META_ID, "deposito", valor, CONTA, null);
+
+        assertThat(r.meta().getValorAtual()).isEqualByComparingTo("1000");
+        // Atingir o alvo não conclui mais sozinho: concluidaEm segue nula e
+        // nenhuma conquista é gravada.
+        assertThat(r.meta().getConcluidaEm()).isNull();
+        verifyNoInteractions(conquistaRepository);
+    }
+
+    @Test
+    void concluirManualmenteGravaDataEConquista() {
+        meta.setValorAtual(new BigDecimal("1000")); // alvo atingido
+        metaExiste();
+        when(metaRepository.save(any(Meta.class))).thenAnswer(i -> i.getArgument(0));
+        when(conquistaRepository.existsById(any())).thenReturn(false);
+
+        Meta r = service.concluirManualmente(USUARIO, META_ID);
+
+        assertThat(r.getConcluidaEm()).isNotNull();
+        verify(conquistaRepository).save(any());
+    }
+
+    @Test
+    void concluirSemAtingirOAlvoFalha422() {
+        meta.setValorAtual(new BigDecimal("100")); // abaixo do alvo 1000
+        metaExiste();
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+            () -> service.concluirManualmente(USUARIO, META_ID));
+        assertThat(e.getStatusCode().value()).isEqualTo(422);
+        verify(metaRepository, never()).save(any());
+        verifyNoInteractions(conquistaRepository);
+    }
+
+    @Test
+    void concluirMetaInexistenteRetorna404() {
+        when(metaRepository.findByIdAndUsuarioId(META_ID, USUARIO)).thenReturn(Optional.empty());
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+            () -> service.concluirManualmente(USUARIO, META_ID));
+        assertThat(e.getStatusCode().value()).isEqualTo(404);
+        verifyNoInteractions(conquistaRepository);
+    }
+
     // ---------- auxiliares ----------
 
     private void metaExiste() {
