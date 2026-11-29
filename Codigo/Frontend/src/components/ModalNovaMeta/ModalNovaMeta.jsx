@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, Trash2 } from "lucide-react";
 import styles from "./ModalNovaMeta.module.css";
+import { ehMetaInvestimento } from "../../pages/EvolucaoFinanceira/dados";
 
 /**
  * Modal para criar ou editar uma meta.
@@ -30,6 +31,7 @@ const formInicial = {
   valorAlvo: "",
   prazo: "",
   prioridade: "media",
+  investimento: false,
 };
 
 /** Monta o estado inicial do formulário a partir de uma meta existente. */
@@ -40,6 +42,9 @@ function formDaMeta(meta) {
     valorAlvo: meta.valorAlvo != null ? String(meta.valorAlvo) : "",
     prazo: meta.prazo ?? "",
     prioridade: meta.prioridade ?? "media",
+    // Meta antiga (investimento null): assume a classificação atual pelo nome.
+    investimento:
+      meta.investimento != null ? meta.investimento : ehMetaInvestimento(meta),
   };
 }
 
@@ -108,6 +113,7 @@ function ModalNovaMeta({ aberto, metaParaEditar, onFechar, onSalvar, onExcluir }
       valorAtual,
       prazo: form.prazo || null,
       prioridade: form.prioridade,
+      investimento: form.investimento,
     };
 
     if (onSalvar) onSalvar(meta);
@@ -180,6 +186,21 @@ function ModalNovaMeta({ aberto, metaParaEditar, onFechar, onSalvar, onExcluir }
               <option value="media">Média</option>
               <option value="baixa">Baixa</option>
             </select>
+          </div>
+
+          <div className={styles.campo}>
+            <label className={styles.checkbox} htmlFor="investimento">
+              <input
+                id="investimento"
+                type="checkbox"
+                checked={form.investimento}
+                onChange={(e) => atualizar("investimento", e.target.checked)}
+              />
+              Esta meta é um investimento
+            </label>
+            <small className={styles.ajuda}>
+              Os aportes aparecem no gráfico de investimentos
+            </small>
           </div>
 
           {erro && <p className={styles.erro}>{erro}</p>}

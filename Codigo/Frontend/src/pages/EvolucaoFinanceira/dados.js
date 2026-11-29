@@ -183,36 +183,70 @@ function normalizar(texto) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-// Diz se o nome de uma meta a caracteriza como investimento.
-export function ehMetaInvestimento(nome) {
+// Diz se uma meta é de investimento. A fonte agora é o campo meta.investimento
+// (preenchido pelo usuário no modal): true = sim; false = não. Só quando ele é
+// null/ausente (meta antiga, nunca classificada) caímos na regra por nome
+// (PALAVRAS_INVESTIMENTO). Aceita a meta inteira ou só o nome (string), para
+// não quebrar chamadas antigas.
+export function ehMetaInvestimento(meta) {
+  if (meta && typeof meta === "object") {
+    if (meta.investimento != null) return Boolean(meta.investimento);
+    return ehNomeInvestimento(meta.nome);
+  }
+  return ehNomeInvestimento(meta);
+}
+
+// Classificação só pelo nome (regra antiga, usada como fallback).
+function ehNomeInvestimento(nome) {
   const n = normalizar(nome);
   return PALAVRAS_INVESTIMENTO.some((p) => n.includes(p));
 }
 
-// A partir das metas e do histórico unificado de movimentações,
-// extrai os aportes das metas de investimento no formato
-// { data, valor } — valor positivo em depósito, negativo em retirada.
+// A partir das metas e do histórico unificado de movimentações, extrai os
+// aportes das metas de investimento no formato { data, valor } — valor
+// positivo em depósito, negativo em retirada.
 //
-// `metas`: lista de listarMetas() (cada uma com nome).
-// `movimentacoes`: lista de obterMovimentacoes() (origem, descricao,
-//   data, valor com sinal de carteira).
+// `metas`: lista de listarMetas() (cada uma com _id/id, nome e investimento).
+// `movimentacoes`: lista de obterMovimentacoes() (id, origem, descricao,
+//   data, valor com sinal de carteira; pode trazer metaId).
+//
+// Ligação movimentação → meta: se a movimentação tiver o id da meta, usa o id.
+// Senão, casa pelo nome contido na descrição; quando mais de um nome casar,
+// escolhe só o da meta de NOME MAIS LONGO (entre todas as metas, não só as de
+// investimento) e só então verifica se essa meta é investimento. Assim cada
+// movimentação conta no máximo uma vez.
 export function extrairAportesInvestimento(metas, movimentacoes) {
-  // Nomes (normalizados) das metas de investimento do usuário.
-  const nomesInvestimento = (metas ?? [])
-    .filter((m) => ehMetaInvestimento(m.nome))
-    .map((m) => normalizar(m.nome));
+  const lista = metas ?? [];
+  if (lista.length === 0) return [];
 
-  if (nomesInvestimento.length === 0) return [];
+  // Índice por id para a ligação direta (quando a movimentação traz metaId).
+  const porId = new Map();
+  for (const m of lista) {
+    const id = m._id ?? m.id;
+    if (id != null) porId.set(String(id), m);
+  }
+
+  // Metas candidatas por nome, da mais longa para a mais curta, para que o
+  // nome mais específico vença quando vários estiverem contidos na descrição.
+  const porNome = lista
+    .map((m) => ({ meta: m, nomeNorm: normalizar(m.nome) }))
+    .filter((x) => x.nomeNorm.length > 0)
+    .sort((a, b) => b.nomeNorm.length - a.nomeNorm.length);
 
   const aportes = [];
   for (const mov of movimentacoes ?? []) {
     if (mov.origem !== "meta") continue;
 
-    const descricao = normalizar(mov.descricao);
-    const ehInvestimento = nomesInvestimento.some((nome) =>
-      descricao.includes(nome),
-    );
-    if (!ehInvestimento) continue;
+    // Preferência pelo id da meta, se a movimentação o trouxer.
+    let meta = mov.metaId != null ? porId.get(String(mov.metaId)) : undefined;
+
+    // Sem id: escolhe a meta de nome mais longo contido na descrição.
+    if (!meta) {
+      const descricao = normalizar(mov.descricao);
+      meta = porNome.find((x) => descricao.includes(x.nomeNorm))?.meta;
+    }
+
+    if (!meta || !ehMetaInvestimento(meta)) continue;
 
     // Na carteira: depósito é negativo, retirada é positivo. Para o
     // "investido", invertemos: depósito soma, retirada subtrai.

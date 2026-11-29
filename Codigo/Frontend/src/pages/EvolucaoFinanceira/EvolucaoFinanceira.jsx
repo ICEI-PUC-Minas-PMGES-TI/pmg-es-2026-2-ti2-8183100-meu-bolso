@@ -10,7 +10,6 @@ import {
   agruparPorMes,
   calcularAcumulado,
   agruparInvestimentosPorMes,
-  calcularAcumuladoInvestido,
   extrairAportesInvestimento,
   paraTransacoes,
   PREVISAO_PADRAO,
@@ -21,7 +20,13 @@ import GraficoInvestimento from "./GraficoInvestimento";
 import SeletorGrafico from "./SeletorGrafico";
 import SeletorPrevisao from "./SeletorPrevisao";
 import CardsResumo from "./CardsResumo";
-import { mesAtualChave, mudarMes } from "../../utils/Gastosutils";
+import { mesAtualChave, mudarMes, NOMES_MESES } from "../../utils/Gastosutils";
+
+// Rótulo curto do mês a partir da chave "AAAA-MM" -> "Mai".
+function rotuloMesCurto(chave) {
+  const mes = Number(chave.slice(5, 7));
+  return NOMES_MESES[mes - 1].slice(0, 3);
+}
 
 // ============================================================
 // EVOLUÇÃO FINANCEIRA (RF-06)
@@ -49,6 +54,10 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
 
   // Horizonte da prospecção: 3, 6 ou 12 meses à frente.
   const [mesesPrevisao, setMesesPrevisao] = useState(PREVISAO_PADRAO);
+
+  // Período do gráfico de investimentos: últimos 3, 6 ou 12 meses (padrão 3).
+  // Estado próprio, para não mexer no filtro de previsão dos outros gráficos.
+  const [mesesInvestimento, setMesesInvestimento] = useState(PREVISAO_PADRAO);
 
   // Carrega tudo ao montar a página, com o mínimo de requisições:
   //  - gastos (gastosService) e receitas (receitasService): gastos/renda
@@ -105,10 +114,36 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     () => agruparInvestimentosPorMes(aportes),
     [aportes],
   );
-  const dadosInvestido = useMemo(
-    () => calcularAcumuladoInvestido(investimentosMensais),
-    [investimentosMensais],
-  );
+  // Série do gráfico de investimentos: os últimos N meses terminando no mês
+  // atual (sem meses futuros). Cada ponto é o total acumulado ATÉ aquele mês,
+  // incluindo o investido antes do período; mês sem aporte repete o anterior
+  // e, antes do primeiro aporte, vale 0.
+  const dadosInvestido = useMemo(() => {
+    const mesAtual = mesAtualChave();
+
+    // Soma dos aportes por mês, indexada pela chave "AAAA-MM".
+    const aportePorMes = new Map(
+      investimentosMensais.map((d) => [d.chave, d.aporte]),
+    );
+
+    // Chaves dos N meses do período (mais antigo -> atual).
+    const chaves = [];
+    for (let i = mesesInvestimento - 1; i >= 0; i -= 1) {
+      chaves.push(mudarMes(mesAtual, -i));
+    }
+
+    // Acumulado desde sempre até o fim do mês anterior ao período, para que o
+    // primeiro ponto já inclua o investido antes da janela.
+    const inicio = chaves[0];
+    let total = investimentosMensais
+      .filter((d) => d.chave < inicio)
+      .reduce((soma, d) => soma + d.aporte, 0);
+
+    return chaves.map((chave) => {
+      total += aportePorMes.get(chave) ?? 0;
+      return { chave, mes: rotuloMesCurto(chave), valor: total };
+    });
+  }, [investimentosMensais, mesesInvestimento]);
 
   // Totais dos cards de resumo (só o realizado, sem previsto/futuro) e os
   // valores do fim do mês anterior, para a variação percentual. O mês
@@ -195,12 +230,21 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     // A aba de investimentos é independente das transações (gastos/renda):
     // tem sua própria fonte e seu próprio estado vazio no componente.
     if (graficoAtivo === "investimento") {
+      const acoesInvestimento = (
+        <div className={styles.acoesGrafico}>
+          <SeletorPrevisao
+            meses={mesesInvestimento}
+            aoMudar={setMesesInvestimento}
+          />
+          {seletor}
+        </div>
+      );
       return (
         <GraficoInvestimento
-          key="investimento"
+          key={`investimento-${mesesInvestimento}`}
           dados={dadosInvestido}
           altura={ALTURA_GRAFICO}
-          acoes={seletor}
+          acoes={acoesInvestimento}
         />
       );
     }

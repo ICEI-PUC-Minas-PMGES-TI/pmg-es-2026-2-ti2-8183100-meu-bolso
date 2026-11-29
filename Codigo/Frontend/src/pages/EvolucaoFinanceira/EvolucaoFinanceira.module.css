@@ -260,6 +260,11 @@
   stroke: var(--verde-escuro);
 }
 
+/* Único mês no gráfico de investimentos: ponto preenchido na cor da linha. */
+.pontoUnico {
+  fill: var(--verde-principal);
+}
+
 /* ---------- Prospecção (meses futuros projetados) ---------- */
 /* Linha tracejada e mais suave; aparece depois da parte real. */
 .linhaPrevista {
