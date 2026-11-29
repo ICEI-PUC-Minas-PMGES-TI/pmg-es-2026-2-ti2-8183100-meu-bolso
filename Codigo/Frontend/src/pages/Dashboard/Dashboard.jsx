@@ -4,7 +4,7 @@ import { saudacaoAgora } from "./saudacao";
 import EvolucaoFinanceira from "../EvolucaoFinanceira/EvolucaoFinanceira";
 import MeusCartoes from "../EvolucaoFinanceira/MeusCartoes";
 import Cotacoes from "../EvolucaoFinanceira/Cotacoes";
-import AlertaReserva from "../../components/ReservaEmergencia/AlertaReserva";
+import ArvoreMeta from "../EvolucaoFinanceira/ArvoreMeta";
 
 function Dashboard() {
   return (
@@ -19,13 +19,15 @@ function Dashboard() {
         </p>
       </div>
 
-      {/* Reserva de emergência: só aparece sem reserva ou abaixo do mínimo */}
-      <AlertaReserva />
-
       {/* Evolução financeira (gráficos de gastos x renda, saldo e investimentos) */}
       <EvolucaoFinanceira
         mostrarResumo
-        lateral={<Cotacoes />}
+        lateral={
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Cotacoes />
+            <ArvoreMeta />
+          </div>
+        }
         abaixo={<MeusCartoes />}
       />
     </div>

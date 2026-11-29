@@ -1,0 +1,211 @@
+/* ========================================
+   MINHA ÁRVORE (quadro lateral do Dashboard)
+   O fundo/borda/raio/sombra vêm da classe global .card.
+======================================== */
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+
+.bloco h3 {
+  margin: 0;
+}
+
+/* Estados (carregando/erro/sem metas): centralizado. */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-2);
+  text-align: center;
+  padding: var(--espaco-2) 0;
+}
+
+.link {
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--verde-escuro);
+}
+
+/* Cabeçalho: título + nome da meta à esquerda, botão de ajustes à direita. */
+.cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.tituloBox {
+  min-width: 0;
+}
+
+.metaAtual {
+  display: block;
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.botaoAjustes {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: var(--radius-pequeno);
+  background: transparent;
+  color: var(--cor-texto-secundario);
+  cursor: pointer;
+  transition: color var(--transicao-rapida), background-color var(--transicao-rapida);
+}
+
+.botaoAjustes:hover {
+  color: var(--verde-escuro);
+  background-color: var(--cor-superficie-suave);
+}
+
+/* Editor de meta: lista rolável de radios + ações. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+
+.listaMetas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--borda-padrao);
+  border-radius: var(--radius-pequeno);
+  cursor: pointer;
+}
+
+.opcaoNome {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
+
+/* Fade na troca de estágio: o React remonta a <img> (key = percentual). */
+@keyframes arvoreAparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.imagem {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  aspect-ratio: 390 / 452;
+  object-fit: contain;
+  animation: arvoreAparece 400ms ease both;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--cor-borda);
+  overflow: hidden;
+}
+
+.barraPreenchida {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--verde-principal);
+}
+
+.texto {
+  margin: 0;
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-secundario);
+  text-align: center;
+}
+
+/* Respeita quem prefere menos movimento: sem fade na troca. */
+@media (prefers-reduced-motion: reduce) {
+  .imagem {
+    animation: none;
+  }
+}
+
+/* ========================================
+   SELETOR DE COR DA ÁRVORE
+======================================== */
+
+.cores {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.coresTitulo {
+  padding: 0;
+  margin-bottom: var(--espaco-2);
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-secundario);
+}
+
+.coresLista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+}
+
+/* Cada cor é um círculo de 28px; a amostra vem do style inline. */
+.cor {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--cor-borda);
+  cursor: pointer;
+}
+
+/* Anel de destaque na cor escolhida. */
+.corAtiva {
+  box-shadow: 0 0 0 2px var(--verde-principal);
+}
+
+/* Radio invisível, mas ainda focável/clicável sobre o círculo. */
+.corInput {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Foco por teclado visível no círculo. */
+.corInput:focus-visible + :where(*),
+.cor:has(.corInput:focus-visible) {
+  outline: 2px solid var(--verde-escuro);
+  outline-offset: 2px;
+}
