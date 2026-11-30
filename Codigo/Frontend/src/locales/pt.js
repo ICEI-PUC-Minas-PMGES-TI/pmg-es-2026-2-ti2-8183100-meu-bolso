@@ -643,15 +643,20 @@ export default {
 
     pomar: {
     titulo: "Meu pomar",
-    subtitulo: "Cada meta concluída vira uma árvore florida.",
+    subtitulo: "Cada meta é uma árvore que cresce com o seu progresso.",
     carregando: "Carregando seu pomar...",
-    erroCarregar: "Não foi possível carregar suas conquistas.",
+    erroCarregar: "Não foi possível carregar suas metas.",
     sementeAlt: "Semente da árvore da meta",
-    primeiraMeta: "Termine sua primeira meta",
+    primeiraMeta: "Crie sua primeira meta para plantar",
     irParaMetas: "Ir para Metas",
     arvoreAlt: "Árvore da meta {{nome}}",
     criadaEm: "Criada em {{data}}",
     concluidaEm: "Concluída em {{data}}",
+    concluida: "Você concluiu a meta!",
+    progresso: "{{atual}} de {{alvo}} ({{pct}}%)",
+    reservaSemMinimo: "{{atual}} guardados · defina um mínimo na reserva",
+    minimoReserva: "Reserva de emergência",
+    trofeu: "Conquista",
   },
 
   resumoCancelar: {

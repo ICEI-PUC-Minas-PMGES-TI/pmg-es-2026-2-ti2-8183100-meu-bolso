@@ -644,15 +644,20 @@ export default {
 
     pomar: {
     titulo: "My orchard",
-    subtitulo: "Every completed goal becomes a blooming tree.",
+    subtitulo: "Each goal is a tree that grows with your progress.",
     carregando: "Loading your orchard...",
-    erroCarregar: "Could not load your achievements.",
+    erroCarregar: "Could not load your goals.",
     sementeAlt: "Goal tree seed",
-    primeiraMeta: "Complete your first goal",
+    primeiraMeta: "Create your first goal to plant",
     irParaMetas: "Go to Goals",
     arvoreAlt: "Tree for the goal {{nome}}",
     criadaEm: "Created on {{data}}",
     concluidaEm: "Completed on {{data}}",
+    concluida: "You completed the goal!",
+    progresso: "{{atual}} of {{alvo}} ({{pct}}%)",
+    reservaSemMinimo: "{{atual}} saved · set a minimum for the reserve",
+    minimoReserva: "Emergency reserve",
+    trofeu: "Achievement",
   },
 
   resumoCancelar: {

@@ -1,80 +1,97 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { CheckCircle2, Trophy } from "lucide-react";
 
 import styles from "./Pomar.module.css";
-import { listarConquistas } from "../../service/Api";
-import { formatadorData, formatadorNumero } from "../../utils/localizacao";
+import { listarMetas, listarConquistas } from "../../service/Api";
+import { ehReserva } from "../../components/ReservaEmergencia/reserva";
+import { formatadorNumero } from "../../utils/localizacao";
 
 // ============================================================
 // MEU POMAR (/pomar)
 // ------------------------------------------------------------
-// Uma árvore florida (08-floracao-plena) por meta concluída, na cor
-// escolhida para ela. As conquistas vêm de listarConquistas(): já chegam
-// da mais recente para a mais antiga, com nome, valor, corArvore,
-// criadaEm (pode ser nula) e concluidaEm.
+// O pomar mostra TUDO e nada some dele. Combina duas fontes:
+//  - metas (listarMetas): ativas e concluídas que ainda existem;
+//  - conquistas (listarConquistas): metas que foram concluídas E excluídas,
+//    que viram troféus permanentes.
+//
+// Cada card tem uma moldura conforme o estado:
+//  - em progresso: sem moldura, árvore cresce pelo % (valorAtual / alvo);
+//  - concluída e ainda existe (pode mudar; ex.: retirar dinheiro a desconclui):
+//    moldura VERDE + "Você concluiu a meta!";
+//  - conquista (meta já excluída): moldura AMARELA (troféu), floração plena.
+//
+// Progresso: objetivo usa valorAlvo; a reserva de emergência usa valorMinimo.
 // ============================================================
 
-// Carrega as imagens das 4 cores de uma vez. As chaves vêm como
-// "../../assets/<cor>/<arquivo>.png"; indexamos por cor e nome do arquivo.
+// Carrega os 8 estágios das 4 cores de uma vez, organizados em { cor: [8 urls] }
+// ordenados pelo nome do arquivo (01-... a 08-...).
 const MODULOS_ARVORE = import.meta.glob(
   "../../assets/{rosa,branca,amarela,verde}/*.png",
   { eager: true, import: "default" },
 );
 
-const IMAGENS = {};
+const COR_IMAGENS = {};
 for (const [caminho, url] of Object.entries(MODULOS_ARVORE)) {
-  const [, cor, arquivo] = caminho.match(/assets\/([^/]+)\/([^/]+)\.png$/);
-  (IMAGENS[cor] ??= {})[arquivo] = url;
+  const [, cor] = caminho.match(/assets\/([^/]+)\//);
+  (COR_IMAGENS[cor] ??= []).push({ caminho, url });
+}
+for (const cor of Object.keys(COR_IMAGENS)) {
+  COR_IMAGENS[cor] = COR_IMAGENS[cor]
+    .sort((a, b) => a.caminho.localeCompare(b.caminho))
+    .map((i) => i.url);
 }
 
+const CORES_VALIDAS = new Set(["rosa", "branca", "amarela", "verde"]);
 const COR_PADRAO = "rosa";
-const ARVORE_FLORIDA = "08-floracao-plena";
-const SEMENTE = "01-semente";
-const ROTA_METAS = "/metas";
 
-// Imagem de um estágio na cor pedida. Cor ausente/ inválida cai no padrão.
-function imagemPara(cor, arquivo) {
-  const porCor = IMAGENS[cor] ?? IMAGENS[COR_PADRAO];
-  return porCor[arquivo];
+// Progresso em % inteiro (piso), limitado a 0–100. Para objetivo usa valorAlvo;
+// para reserva usa valorMinimo. Alvo ausente/zero = 0%.
+function progressoDaMeta(meta) {
+  const alvo = ehReserva(meta)
+    ? Number(meta?.valorMinimo)
+    : Number(meta?.valorAlvo);
+  if (!Number.isFinite(alvo) || alvo <= 0) return 0;
+  const guardado = Number(meta?.valorAtual) || 0;
+  const pct = Math.floor((guardado / alvo) * 100);
+  return Math.min(Math.max(pct, 0), 100);
 }
 
-// Formata valor como moeda (R$), seguindo o idioma atual.
+// Índice do estágio (0 a 7) conforme o percentual. Mesma escala da "Minha
+// árvore" do Dashboard, para o crescimento ser consistente nas duas telas.
+function estagioPara(pct) {
+  if (pct <= 0) return 0;
+  if (pct <= 9) return 1;
+  if (pct <= 24) return 2;
+  if (pct <= 49) return 3;
+  if (pct <= 74) return 4;
+  if (pct <= 89) return 5;
+  if (pct <= 99) return 6;
+  return 7;
+}
+
+// Imagem do estágio na cor pedida (cai no padrão se a cor for inválida).
+function imagemPara(pct, cor) {
+  const imagens = COR_IMAGENS[CORES_VALIDAS.has(cor) ? cor : COR_PADRAO];
+  return imagens[estagioPara(pct)];
+}
+
+function corDaMeta(meta) {
+  const cor = meta?.corArvore;
+  return CORES_VALIDAS.has(cor) ? cor : COR_PADRAO;
+}
+
 function formatarMoeda(valor) {
   return formatadorNumero({ style: "currency", currency: "BRL" }).format(
     Number(valor) || 0,
   );
 }
 
-// Formata uma data no fuso local do usuário, seguindo o idioma atual.
-// O back-end manda criadaEm/concluidaEm como Instant (UTC, com "Z"), então
-// um instante é convertido para o dia local — assim uma conclusão à noite
-// não "pula" para o dia seguinte. Um valor só com data (AAAA-MM-DD, sem hora)
-// é montado a partir das partes, sem deslocamento de fuso.
-// Ausente ou inválido devolve null (a linha some).
-function formatarData(valor) {
-  if (!valor) return null;
-  const texto = String(valor);
-
-  // Só data, sem hora: monta a data local a partir das partes.
-  const soData = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (soData) {
-    const [, ano, mes, dia] = soData;
-    return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(
-      new Date(Number(ano), Number(mes) - 1, Number(dia)),
-    );
-  }
-
-  // Instante (UTC/offset): converte para o dia local do usuário.
-  const data = new Date(texto);
-  if (Number.isNaN(data.getTime())) return null;
-  return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(data);
-}
-
 function Pomar() {
   const { t } = useTranslation();
 
-  const [conquistas, setConquistas] = useState([]);
+  const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
 
@@ -82,8 +99,52 @@ function Pomar() {
     let ativo = true;
     (async () => {
       try {
-        const lista = await listarConquistas();
-        if (ativo) setConquistas(Array.isArray(lista) ? lista : []);
+        // As duas fontes do pomar. Conquista é tolerante a falha: se não vier,
+        // o pomar ainda mostra as metas.
+        const [metas, conquistas] = await Promise.all([
+          listarMetas(),
+          listarConquistas().catch(() => []),
+        ]);
+
+        const metasArr = Array.isArray(metas) ? metas : [];
+        const conquistasArr = Array.isArray(conquistas) ? conquistas : [];
+
+        // Cada meta vira um item do pomar (vivo).
+        const itensMeta = metasArr.map((meta) => {
+          const reserva = ehReserva(meta);
+          const alvo = reserva ? meta.valorMinimo : meta.valorAlvo;
+          return {
+            chave: `meta:${meta.id ?? meta._id}`,
+            tipo: "meta",
+            nome: meta.nome,
+            reserva,
+            concluida: Boolean(meta.concluidaEm),
+            pct: progressoDaMeta(meta),
+            cor: corDaMeta(meta),
+            valorAtual: meta.valorAtual,
+            alvo,
+          };
+        });
+
+        // Conquistas de metas que ainda existem seriam duplicatas (a meta viva
+        // já aparece acima). Só entram as conquistas cujo metaId não está mais
+        // entre as metas: são as metas concluídas E excluídas (troféus).
+        const idsDasMetas = new Set(metasArr.map((m) => String(m.id ?? m._id)));
+        const itensConquista = conquistasArr
+          .filter((c) => !idsDasMetas.has(String(c.metaId)))
+          .map((c) => ({
+            chave: `conquista:${c.metaId}`,
+            tipo: "conquista",
+            nome: c.nome,
+            reserva: false,
+            concluida: true,
+            pct: 100, // troféu: sempre floração plena
+            cor: corDaMeta(c),
+            valorAtual: c.valor,
+            alvo: c.valor,
+          }));
+
+        if (ativo) setItens([...itensMeta, ...itensConquista]);
       } catch {
         if (ativo) setErro(true);
       } finally {
@@ -94,6 +155,8 @@ function Pomar() {
       ativo = false;
     };
   }, []);
+
+  const vazio = !carregando && !erro && itens.length === 0;
 
   return (
     <div className={styles.pomar}>
@@ -110,43 +173,84 @@ function Pomar() {
         <div className={`card ${styles.estado}`} role="alert">
           <p className="texto-secundario">{t("pomar.erroCarregar")}</p>
         </div>
-      ) : conquistas.length === 0 ? (
+      ) : vazio ? (
         <div className={`card ${styles.estado}`}>
           <img
-            src={imagemPara(COR_PADRAO, SEMENTE)}
+            src={imagemPara(0, COR_PADRAO)}
             alt={t("pomar.sementeAlt")}
             className={styles.imagem}
           />
           <p className="texto-secundario">{t("pomar.primeiraMeta")}</p>
-          <Link to={ROTA_METAS} className={styles.link}>
+          <Link to="/metas" className={styles.link}>
             {t("pomar.irParaMetas")}
           </Link>
         </div>
       ) : (
         <div className={styles.grade}>
-          {conquistas.map((c) => {
-            const cor = IMAGENS[c.corArvore] ? c.corArvore : COR_PADRAO;
-            const criadaEm = formatarData(c.criadaEm);
-            const concluidaEm = formatarData(c.concluidaEm);
+          {itens.map((item) => {
+            const trofeu = item.tipo === "conquista"; // meta já excluída
+            // Moldura: amarela = troféu (excluída); verde = concluída viva.
+            const moldura = trofeu
+              ? styles.cartaoTrofeu
+              : item.concluida
+              ? styles.cartaoConcluida
+              : "";
 
             return (
-              <article key={c.metaId} className={`card ${styles.cartao}`}>
+              <article key={item.chave} className={`card ${styles.cartao} ${moldura}`}>
+                {trofeu && (
+                  <span className={styles.selo}>
+                    <Trophy size={13} aria-hidden="true" />
+                    {t("pomar.trofeu")}
+                  </span>
+                )}
+
                 <img
-                  src={imagemPara(cor, ARVORE_FLORIDA)}
-                  alt={t("pomar.arvoreAlt", { nome: c.nome })}
+                  src={imagemPara(item.pct, item.cor)}
+                  alt={t("pomar.arvoreAlt", { nome: item.nome })}
                   className={styles.imagem}
                 />
-                <h2 className={styles.nome}>{c.nome}</h2>
-                <strong className={styles.valor}>{formatarMoeda(c.valor)}</strong>
-                {criadaEm && (
+                <h2 className={styles.nome}>{item.nome}</h2>
+
+                {/* Barra de progresso (0–100%) */}
+                <div
+                  className={styles.barra}
+                  role="progressbar"
+                  aria-valuenow={item.pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <span
+                    className={styles.barraPreenchida}
+                    style={{ width: `${item.pct}%` }}
+                  />
+                </div>
+
+                {item.concluida ? (
+                  <p className={`${styles.concluida} ${trofeu ? styles.concluidaTrofeu : ""}`}>
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    {t("pomar.concluida")}
+                  </p>
+                ) : item.reserva && !(Number(item.alvo) > 0) ? (
                   <p className="texto-secundario texto-pequeno">
-                    {t("pomar.criadaEm", { data: criadaEm })}
+                    {t("pomar.reservaSemMinimo", {
+                      atual: formatarMoeda(item.valorAtual),
+                    })}
+                  </p>
+                ) : (
+                  <p className="texto-secundario texto-pequeno">
+                    {t("pomar.progresso", {
+                      atual: formatarMoeda(item.valorAtual),
+                      alvo: formatarMoeda(item.alvo),
+                      pct: item.pct,
+                    })}
                   </p>
                 )}
-                {concluidaEm && (
-                  <p className="texto-secundario texto-pequeno">
-                    {t("pomar.concluidaEm", { data: concluidaEm })}
-                  </p>
+
+                {item.reserva && (
+                  <span className="texto-secundario texto-pequeno">
+                    {t("pomar.minimoReserva")}
+                  </span>
                 )}
               </article>
             );

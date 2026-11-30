@@ -25,13 +25,47 @@
   gap: 16px;
 }
 
-/* Cartão de uma meta concluída */
+/* Cartão de uma meta/conquista */
 .cartao {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: var(--espaco-2);
+  border: 2px solid transparent;
+}
+
+/* Meta concluída que ainda existe (pode mudar): moldura verde. */
+.cartaoConcluida {
+  border-color: var(--verde-principal);
+  background-color: var(--sucesso-fundo);
+}
+
+/* Conquista (meta já excluída): moldura amarela (troféu imutável). */
+.cartaoTrofeu {
+  border-color: var(--alerta);
+  background-color: var(--alerta-fundo);
+}
+
+/* Selo "Conquista" no canto do troféu */
+.selo {
+  position: absolute;
+  top: var(--espaco-2);
+  right: var(--espaco-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-redondo);
+  background-color: var(--alerta);
+  color: #fff;
+  font-size: var(--texto-xs);
+  font-weight: 700;
+}
+
+.selo svg {
+  flex-shrink: 0;
 }
 
 .imagem {
@@ -48,6 +82,41 @@
 .valor {
   font-size: var(--titulo-sm);
   color: var(--verde-escuro);
+}
+
+/* Barra de progresso da meta (0–100%) */
+.barra {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--cor-borda);
+  overflow: hidden;
+}
+
+.barraPreenchida {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--verde-principal);
+}
+
+/* Mensagem de meta concluída */
+.concluida {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-1);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  color: var(--sucesso);
+}
+
+.concluida svg {
+  flex-shrink: 0;
+}
+
+/* No troféu, a mensagem de concluída fica dourada para combinar com a moldura. */
+.concluidaTrofeu {
+  color: var(--alerta-escuro);
 }
 
 /* Estados de carregamento, erro e vazio */
