@@ -63,11 +63,13 @@ export async function listarFormasDePagamento() {
   try { dados = await obterCarteiras(); } catch { return []; }
   if (!dados) return [];
 
-  const contas = (dados.contas ?? []).map((c) => ({ id: c.id, nome: c.apelido, tipo: "conta" }));
+  const contas = (dados.contas ?? []).map((c) => ({ id: c.id, nome: c.apelido, tipo: "conta",  banco: c.banco ?? "",instituicao: c.instituicao ?? ""}));
   const cartoes = (dados.cartoes ?? []).map((c) => ({
     id: c.id,
     nome: `${c.apelido} (${c.subtipo === "credito" ? "Crédito" : "Débito"})`,
     tipo: "cartao",
+    banco: c.banco ?? "",
+    instituicao: c.instituicao ?? "",
   }));
   const dinheiro = (dados.dinheiroEReservas ?? [])
     .filter((d) => d.tipo === "dinheiro")
