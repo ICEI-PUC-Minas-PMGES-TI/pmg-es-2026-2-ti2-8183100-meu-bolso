@@ -2,7 +2,7 @@ import { BANCOS, FUNDO_LOGO, bancoDe, chaveDoBanco } from "../../data/bancos";
 
 // Mesma regra da página Carteiras: banco salvo e válido, senão deduz do texto.
 function chaveDaConta(conta) {
-  if (conta.banco && BANCOS[conta.banco]) return conta.banco;
+  if (conta.banco && Object.hasOwn(BANCOS, conta.banco)) return conta.banco;
   return chaveDoBanco(conta.instituicao || conta.nome);
 }
 

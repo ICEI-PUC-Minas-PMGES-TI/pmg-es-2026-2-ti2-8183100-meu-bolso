@@ -19,7 +19,7 @@ export const BANCOS = {
 
 /** Normaliza: minúsculas e sem acentos. */
 function normalizar(texto) {
-  return (texto || "")
+  return String(texto ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
@@ -48,7 +48,7 @@ export function chaveDoBanco(texto) {
 
 /** Retorna { nome, cor, logo } para a chave. Fallback: "Outro banco". */
 export function bancoDe(chave) {
-  const banco = BANCOS[chave];
+  const banco = Object.hasOwn(BANCOS, chave) ? BANCOS[chave] : null;
   if (banco) {
     const [nome, cor] = banco;
     return { nome, cor, logo: `/bancos/${chave}.png` };

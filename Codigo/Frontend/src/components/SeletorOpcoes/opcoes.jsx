@@ -22,7 +22,7 @@ export function opcoesDeCategoria(categorias, Icone) {
 export function opcoesDeConta(contas) {
   return contas.map((conta) => ({
     valor: conta.id,
-    rotulo: conta.nome,
+    rotulo: String(conta.nome ?? "Conta sem nome"),
     descricao: typeof conta.saldo === "number" ? `Saldo ${formatarMoeda(conta.saldo)}` : undefined,
     icone: <LogoBanco conta={conta} />,
   }));
