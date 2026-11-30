@@ -104,9 +104,13 @@ function MeusCartoes() {
       </div>
 
       {carregando ? (
+<<<<<<< HEAD
         <div className={styles.estado}>
           <p className="texto-secundario">{t("dashboard.carregandoCartoes")}</p>
         </div>
+=======
+        <div className="skeleton" style={{ height: 160 }} aria-busy="true" />
+>>>>>>> 8422118af854061fc0cce073369359fe266b3310
       ) : erro ? (
         <div className={styles.estado} role="alert">
           <p className="texto-secundario">{t("dashboard.naoCarregouCartoes")}</p>

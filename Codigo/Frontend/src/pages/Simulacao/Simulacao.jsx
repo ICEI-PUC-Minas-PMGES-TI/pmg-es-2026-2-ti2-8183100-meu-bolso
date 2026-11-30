@@ -6,6 +6,7 @@ import { converterValor, validar, simular } from "./calculoSimulacao";
 import { useDadosSimulacao } from "./useDadosSimulacao";
 import FormularioCompra from "./FormularioCompra";
 import ComparacaoCenario from "./ComparacaoCenario";
+import CustoEmHoras from "./CustoEmHoras";
 import ImpactoMetas from "./ImpactoMetas";
 import EstadoCard from "./EstadoCard";
 
@@ -28,9 +29,14 @@ const FORM_INICIAL = {
 };
 
 function Simulacao() {
+<<<<<<< HEAD
   const { t } = useTranslation();
 
   const { carteiras, metas, carregando, erro } = useDadosSimulacao();
+=======
+  const { carteiras, metas, orcamentoMensal, carregando, erro } =
+    useDadosSimulacao();
+>>>>>>> 8422118af854061fc0cce073369359fe266b3310
 
   const [form, setForm] = useState(FORM_INICIAL);
   const [erros, setErros] = useState({});
@@ -68,6 +74,7 @@ function Simulacao() {
         juros: form.juros,
         saldoAtual,
         metas,
+        orcamentoMensal,
       }),
     );
   }
@@ -93,6 +100,7 @@ function Simulacao() {
 
           <div className={styles.resultado}>
             <ComparacaoCenario saldoAtual={saldoAtual} resultado={resultado} />
+            <CustoEmHoras resultado={resultado} />
             <ImpactoMetas resultado={resultado} temMetas={metas.length > 0} />
           </div>
         </div>

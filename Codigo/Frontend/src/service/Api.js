@@ -188,9 +188,18 @@ export async function atualizarMeta(id, dados) {
   });
 }
 
-// Exclui uma meta pelo id.
-export async function excluirMeta(id) {
-  return requisicao(`/api/metas/${id}`, {
+// Exclui uma meta pelo id. Quando a meta ainda tem dinheiro guardado, é
+// preciso dizer o destino do valor:
+//   - destino "carteira" + carteiraId: devolve o valor àquela conta;
+//   - destino "gasto": registra o valor como um gasto (sem debitar conta).
+// Sem destino, só funciona se a meta estiver sem saldo (senão o back responde
+// 409 pedindo a escolha).
+export async function excluirMeta(id, { destino, carteiraId } = {}) {
+  const params = new URLSearchParams();
+  if (destino) params.set("destino", destino);
+  if (carteiraId) params.set("carteiraId", carteiraId);
+  const query = params.toString();
+  return requisicao(`/api/metas/${id}${query ? `?${query}` : ""}`, {
     metodo: "DELETE",
     autenticado: true,
   });
@@ -211,6 +220,16 @@ export async function movimentarMeta(id, dados) {
 // Lista o histórico de movimentações de uma meta (mais recente primeiro).
 export async function listarMovimentacoesMeta(id) {
   return requisicao(`/api/metas/${id}/movimentacoes`, { autenticado: true });
+}
+
+// Conclui a meta (decisão do usuário). Atingir o valor-alvo não conclui
+// sozinho: o usuário escolhe quando marcar como concluída. Devolve a meta já
+// com concluidaEm; o back-end grava a conquista do Pomar.
+export async function concluirMeta(id) {
+  return requisicao(`/api/metas/${id}/concluir`, {
+    metodo: "POST",
+    autenticado: true,
+  });
 }
 
 // Lista as conquistas (metas concluídas) do usuário logado, da mais recente

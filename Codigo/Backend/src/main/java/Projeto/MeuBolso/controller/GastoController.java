@@ -115,10 +115,11 @@
             Gasto gasto = gastoRepository.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Gasto não encontrado."));
 
-            // Um gasto só pode ser lançado em uma conta existente na carteira.
-            if (!carteiraService.contaExiste(usuarioId, request.carteiraId())) {
+            // Um gasto pode ser pago por qualquer forma de pagamento da
+            // carteira: conta, cartão ou dinheiro.
+            if (!carteiraService.formaPagamentoExiste(usuarioId, request.carteiraId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Cadastre uma conta na Carteira antes de registrar gastos.");
+                    "Cadastre uma forma de pagamento na Carteira antes de registrar gastos.");
             }
 
             // Categoria precisa estar na biblioteca; a que o gasto já tinha continua aceita.

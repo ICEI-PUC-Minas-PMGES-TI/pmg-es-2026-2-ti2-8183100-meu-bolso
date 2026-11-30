@@ -5,7 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat, Settings2 } from 
 
 import gastosService from "../../service/gastosService";
 import receitasService from "../../service/receitasService";
-import { listarContas } from "../../service/carteirasStorage";
+import { listarFormasDePagamento } from "../../service/carteirasStorage";
 import {
   FILTROS_INICIAIS,
   ORDENACAO_INICIAL,
@@ -99,9 +99,16 @@ export default function Movimentacoes() {
 
   const [mesSelecionado, setMesSelecionado] = useState(mesAtualChave);
   const [formasPagamento, setFormasPagamento] = useState([]);
-  const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
+  // Filtro de carteira pode vir pré-selecionado pela URL (?carteira=<id>),
+  // quando chega do botão "Ver todas as movimentações" de uma conta/cartão.
+  const carteiraDaUrl = searchParams.get("carteira") ?? "";
+  const [filtros, setFiltros] = useState(() =>
+    carteiraDaUrl ? { ...FILTROS_INICIAIS, carteira: carteiraDaUrl } : FILTROS_INICIAIS,
+  );
   const [ordenacao, setOrdenacao] = useState(ORDENACAO_INICIAL);
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // Abre o painel de filtros já expandido quando chega com carteira pela URL,
+  // para o usuário enxergar o filtro ativo (e poder limpá-lo).
+  const [filtrosAbertos, setFiltrosAbertos] = useState(Boolean(carteiraDaUrl));
   const [orcamentoMes, setOrcamentoMes] = useState(0);
   // Aba do card "Por categoria"
   const [abaCategorias, setAbaCategorias] = useState(
@@ -161,10 +168,11 @@ export default function Movimentacoes() {
     };
   }, [t]);
 
-  // Contas da carteira para os selects (gasto e receita só entram se houver conta).
+  // Formas de pagamento da carteira (conta, cartão ou dinheiro) para os
+  // selects de gasto e receita.
   useEffect(() => {
     let ativo = true;
-    listarContas()
+    listarFormasDePagamento()
       .then((formas) => {
         if (ativo) setFormasPagamento(formas);
       })

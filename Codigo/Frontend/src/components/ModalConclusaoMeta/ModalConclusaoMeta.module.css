@@ -1,0 +1,115 @@
+/* Modal de parabéns ao atingir o alvo de uma meta */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cor-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaco-4);
+  z-index: 210;
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--cor-superficie);
+  border-radius: var(--radius-grande);
+  box-shadow: var(--sombra-card);
+  padding: var(--espaco-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-4);
+  text-align: center;
+  animation: entrar 0.28s ease;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--sucesso-fundo);
+  color: var(--sucesso);
+}
+
+.titulo {
+  font-size: var(--titulo-sm);
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.descricao {
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-medio);
+  line-height: 1.6;
+}
+
+.descricao strong {
+  color: var(--cor-texto-principal);
+}
+
+.acoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  width: 100%;
+  margin-top: var(--espaco-2);
+}
+
+.btnConcluir,
+.btnContinuar {
+  min-height: 44px;
+  padding: 12px 20px;
+  border-radius: var(--radius-pequeno);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  width: 100%;
+}
+
+.btnConcluir {
+  background-color: var(--cor-superficie-inversa);
+  color: var(--cor-texto-inverso);
+  border: 1px solid transparent;
+}
+
+.btnConcluir:hover {
+  background-color: var(--verde-escuro);
+}
+
+.btnContinuar {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-principal);
+  border: 1px solid var(--cor-borda-forte);
+}
+
+.btnContinuar:hover {
+  background-color: var(--cor-superficie-suave);
+}
+
+.btnConcluir:disabled,
+.btnContinuar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none;
+  }
+}

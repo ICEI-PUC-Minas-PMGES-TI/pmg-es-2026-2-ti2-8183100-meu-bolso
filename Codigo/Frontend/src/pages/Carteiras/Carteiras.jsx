@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   CreditCard,
@@ -63,7 +64,12 @@ function normalizarListaDinheiro(lista) {
 }
 
 function Carteiras() {
+<<<<<<< HEAD
   const { t } = useTranslation();
+=======
+  const navigate = useNavigate();
+
+>>>>>>> 8422118af854061fc0cce073369359fe266b3310
   const [itemSelecionado, setItemSelecionado] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [painelContasAberto, setPainelContasAberto] = useState(false);
@@ -306,8 +312,12 @@ function Carteiras() {
 
   if (!carregado) {
     return (
-      <div className={styles.carteiras}>
-        <p className="texto-secundario">Carregando carteira...</p>
+      <div className={styles.carteiras} aria-busy="true">
+        <div className="card skeleton" style={{ height: 120 }} />
+        <div className="grid grid-2" style={{ marginTop: 24 }}>
+          <div className="card skeleton" style={{ height: 320 }} />
+          <div className="card skeleton" style={{ height: 320 }} />
+        </div>
       </div>
     );
   }
@@ -485,7 +495,9 @@ function Carteiras() {
         contaAssociada={contaAssociada}
         onFechar={() => setItemSelecionado(null)}
         onVerMovimentacoes={() => {
-          // Depende da página de movimentações com filtro por item (futuro).
+          // Vai para a página de Movimentações já filtrada por esta conta/cartão.
+          const id = itemSelecionado?.id;
+          if (id) navigate(`/movimentacoes?carteira=${encodeURIComponent(id)}`);
         }}
         onEditar={() => abrirEdicao(itemSelecionado)}
         onExcluir={() => excluirItem(itemSelecionado)}

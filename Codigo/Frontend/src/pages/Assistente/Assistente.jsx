@@ -345,9 +345,16 @@ function Assistente() {
         >
           <ChatIA onEstadoChange={setEstadoChat} />
         </div>
-      ) : carregando ? (
-        <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">{t("assistente.carregandoPerguntas")}</p>
+      )  : carregando ? (
+        <div
+          className={styles.gradePerguntas}
+          role="status"
+          aria-busy="true"
+          aria-label={t("assistente.carregandoPerguntas")}
+        >
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="card skeleton" style={{ height: 96 }} />
+          ))}
         </div>
       ) : erro ? (
         <div className={`card ${styles.estado}`} role="alert">
@@ -534,4 +541,4 @@ function Assistente() {
   );
 }
 
-export default Assistente;
+export default Assistente

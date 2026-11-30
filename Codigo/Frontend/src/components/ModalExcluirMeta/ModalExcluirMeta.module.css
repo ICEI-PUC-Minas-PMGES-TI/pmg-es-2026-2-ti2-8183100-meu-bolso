@@ -1,0 +1,210 @@
+/* Modal: escolher o destino do dinheiro ao excluir uma meta com saldo */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cor-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaco-4);
+  z-index: 210;
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--cor-superficie);
+  border-radius: var(--radius-grande);
+  box-shadow: var(--sombra-card);
+  padding: var(--espaco-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-5);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-3);
+}
+
+.cabecalho h2 {
+  font-size: var(--titulo-sm);
+  font-weight: 700;
+}
+
+.botaoFechar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pequeno);
+  color: var(--cor-texto-medio);
+}
+
+.botaoFechar:hover {
+  background-color: var(--cor-superficie-realce);
+}
+
+.resumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  padding: var(--espaco-4);
+  background-color: var(--cor-fundo-pagina);
+  border-radius: var(--radius-medio);
+}
+
+.resumo strong {
+  font-size: var(--titulo-sm);
+}
+
+.pergunta {
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-medio);
+  line-height: 1.5;
+}
+
+/* Opções de destino (rádio em forma de cartão) */
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+
+.opcao {
+  display: flex;
+  gap: var(--espaco-3);
+  align-items: flex-start;
+  padding: var(--espaco-4);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--radius-pequeno);
+  cursor: pointer;
+  transition:
+    border-color var(--transicao-rapida),
+    background-color var(--transicao-rapida);
+}
+
+.opcao:hover {
+  background-color: var(--cor-superficie-suave);
+}
+
+.opcaoAtiva {
+  border-color: var(--verde-principal);
+  background-color: var(--verde-claro);
+}
+
+.opcao input {
+  margin-top: 3px;
+}
+
+.opcaoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcaoTitulo {
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.opcaoDescricao {
+  font-size: var(--texto-xs);
+  color: var(--cor-texto-secundario);
+  line-height: 1.5;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+
+.campo label {
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--cor-texto-forte);
+}
+
+.campo select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-principal);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--radius-pequeno);
+  outline: none;
+}
+
+.campo select:focus {
+  border-color: var(--verde-principal);
+  box-shadow: var(--sombra-foco);
+}
+
+.aviso {
+  font-size: var(--texto-sm);
+  color: var(--alerta-escuro);
+  background-color: var(--alerta-fundo);
+  border-radius: var(--radius-pequeno);
+  padding: 10px 12px;
+}
+
+.erro {
+  font-size: var(--texto-sm);
+  color: var(--erro);
+  background-color: var(--erro-fundo);
+  border-radius: var(--radius-pequeno);
+  padding: 10px 12px;
+}
+
+.formAcoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espaco-3);
+}
+
+.btnVoltar,
+.btnExcluir {
+  min-height: 44px;
+  padding: 12px 20px;
+  border-radius: var(--radius-pequeno);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+}
+
+.btnVoltar {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-principal);
+  border: 1px solid var(--cor-borda-forte);
+}
+
+.btnVoltar:hover {
+  background-color: var(--cor-superficie-suave);
+}
+
+.btnExcluir {
+  background-color: var(--erro);
+  color: #fff;
+  border: 1px solid transparent;
+}
+
+.btnExcluir:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btnExcluir:disabled,
+.btnVoltar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
