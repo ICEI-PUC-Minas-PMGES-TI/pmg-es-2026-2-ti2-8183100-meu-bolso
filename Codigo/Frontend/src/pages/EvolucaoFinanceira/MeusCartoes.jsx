@@ -85,10 +85,12 @@ function MeusCartoes() {
     };
   }, []);
 
-  // Só os classificados, na ordem principal → secundaria → terciaria.
+  // Até 3 cartões, na ordem principal → secundaria → terciaria. Usa a posição
+  // EFETIVA (posicaoEfetiva): cartões sem posição explícita são preenchidos
+  // automaticamente nas posições livres, igual ao comportamento das contas.
   const efetivos = posicaoEfetiva(cartoes);
   const destaque = ORDEM_POSICAO.map((p) =>
-    efetivos.find((c) => c.posicao === p),
+    efetivos.find((c) => c.posicaoEfetiva === p),
   ).filter(Boolean);
 
   return (
