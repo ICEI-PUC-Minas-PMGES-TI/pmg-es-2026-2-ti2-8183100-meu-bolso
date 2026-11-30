@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { PiggyBank } from "lucide-react";
 
 import styles from "./EvolucaoFinanceira.module.css";
@@ -37,6 +38,7 @@ function rotuloEixoInvestido(valor) {
 // do GraficoEvolucao (linha + pontos + tooltip), mas com escala própria:
 // o topo do eixo Y é 10x o maior valor da série.
 function GraficoInvestimento({ dados = [], altura = 240, acoes }) {
+  const { t } = useTranslation();
   const { ref, largura } = useLarguraGrafico();
   const [pontoAtivo, setPontoAtivo] = useState(null);
 
@@ -45,18 +47,16 @@ function GraficoInvestimento({ dados = [], altura = 240, acoes }) {
       <div className={`card ${styles.card} ${styles.estado}`}>
         <div className={styles.estadoTopo}>{acoes}</div>
         <PiggyBank size={32} className={styles.estadoIcone} aria-hidden="true" />
-        <p className={styles.estadoTitulo}>Nenhum investimento ainda</p>
-        <p className="texto-secundario">
-          Marque uma meta como investimento para acompanhar seus aportes aqui.
-        </p>
+        <p className={styles.estadoTitulo}>{t("dashboard.nenhumInvestimento")}</p>
+        <p className="texto-secundario">{t("dashboard.nenhumInvestimentoTexto")}</p>
       </div>
     );
   }
 
   const umMes = dados.length === 1;
   const subtitulo = umMes
-    ? "Aportes acumulados no último mês"
-    : `Aportes acumulados nos últimos ${dados.length} meses`;
+    ? t("dashboard.aportesUltimoMes")
+    : t("dashboard.aportesUltimosMeses", { count: dados.length });
 
   const larguraUtil = Math.max(largura - MARGEM.esquerda - MARGEM.direita, 10);
   const alturaUtil = altura - MARGEM.topo - MARGEM.base;
@@ -118,7 +118,7 @@ function GraficoInvestimento({ dados = [], altura = 240, acoes }) {
     <div className={`card ${styles.card}`}>
       <div className={styles.topo}>
         <div className={styles.cardTopo}>
-          <h3>Total investido</h3>
+          <h3>{t("dashboard.totalInvestido")}</h3>
           <p className="texto-secundario texto-pequeno">{subtitulo}</p>
         </div>
         {acoes}
@@ -130,7 +130,7 @@ function GraficoInvestimento({ dados = [], altura = 240, acoes }) {
           width={largura}
           height={altura}
           role="img"
-          aria-label={`Total investido: ${dados
+          aria-label={`${t("dashboard.totalInvestido")}: ${dados
             .map((d) => `${d.mesCompleto ?? d.mes} ${formatarReal(Number(d.valor) || 0)}`)
             .join(", ")}`}
           onPointerMove={handleMouseMove}

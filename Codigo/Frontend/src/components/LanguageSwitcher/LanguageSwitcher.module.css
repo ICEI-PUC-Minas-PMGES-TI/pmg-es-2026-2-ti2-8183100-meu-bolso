@@ -1,0 +1,147 @@
+
+/* ========================================
+   SELETOR DE IDIOMA (PT / EN)
+   Exibe as opções ao passar o mouse no globo.
+======================================== */
+
+.switcher {
+	position: relative;
+	height: 44px;
+	width: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+
+	background-color: var(--cor-superficie);
+	border: 1px solid var(--cor-borda-suave);
+	border-radius: var(--radius-redondo);
+	box-shadow: var(--sombra-leve);
+
+transition:
+	width 350ms ease,
+	background-color 250ms ease;
+}
+
+/* Botão do globo */
+
+.globoBotao {
+	width: 42px;
+	height: 42px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+
+	border: none;
+	background: transparent;
+	border-radius: var(--radius-redondo);
+	cursor: pointer;
+}
+
+.globo {
+	color: var(--cor-texto-secundario);
+	transition: color 250ms ease;
+}
+
+/* Opções de idioma */
+
+.opcoes {
+	display: flex;
+	align-items: center;
+	gap: var(--espaco-1);
+
+	max-width: 0;
+	opacity: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+
+transition:
+	max-width 350ms ease,
+	opacity 250ms ease,
+	visibility 350ms ease;
+}
+
+/* Botões PT / EN */
+
+.botao {
+	height: 34px;
+	min-width: 40px;
+	padding: 0 var(--espaco-3);
+
+	border: none;
+	background: transparent;
+	border-radius: var(--radius-redondo);
+	cursor: pointer;
+
+	font-family: var(--fonte-principal);
+	font-size: var(--texto-xs);
+	font-weight: 700;
+	color: var(--cor-texto-medio);
+
+	transition:
+		background-color var(--transicao-rapida),
+		color var(--transicao-rapida);
+}
+
+.botao:hover {
+	background-color: var(--verde-claro);
+	color: var(--verde-escuro);
+}
+
+/* Idioma selecionado */
+
+.ativo,
+.ativo:hover {
+	background-color: var(--cor-superficie-inversa);
+	color: var(--cor-texto-inverso);
+}
+
+.botao:focus-visible,
+.globoBotao:focus-visible {
+	outline: none;
+	box-shadow: var(--sombra-foco);
+}
+
+/* Abre ao passar o mouse, focar ou clicar */
+
+.switcher:hover,
+.switcher:focus-within,
+.aberto {
+	width: auto;
+	padding: 4px;
+}
+
+.switcher:hover .opcoes,
+.switcher:focus-within .opcoes,
+.aberto .opcoes {
+	max-width: 120px;
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+}
+
+/* Responsividade */
+
+@media (max-width: 600px) {
+	.switcher {
+		height: 40px;
+		width: 40px;
+	}
+
+	.globoBotao {
+		width: 38px;
+		height: 38px;
+	}
+
+	.botao {
+		height: 30px;
+	}
+}
+
+@media (max-width: 480px) {
+	.globoBotao {
+		width: 36px;
+	}
+}

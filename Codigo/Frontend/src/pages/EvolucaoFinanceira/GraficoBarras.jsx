@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./EvolucaoFinanceira.module.css";
 import {
@@ -16,11 +17,13 @@ const LARGURA_TOOLTIP = 170;
 // clara = PREVISTO (recorrências que ainda vão cair). Meses futuros só
 // têm a parte prevista.
 function GraficoBarras({
-  titulo = "Gastos e renda por mês",
+  titulo,
   dados = [],
   altura = 240,
   acoes = null,
 }) {
+  const { t } = useTranslation();
+  const tituloGrafico = titulo ?? t("dashboard.gastosRendaPorMes");
   const { ref, largura } = useLarguraGrafico();
   const [barraAtiva, setBarraAtiva] = useState(null);
 
@@ -88,9 +91,12 @@ function GraficoBarras({
 
   // Texto de um valor no tooltip/aria: separa realizado e previsto.
   function descrever(realizado, previsto, futuro) {
-    if (futuro) return `${formatarReal(previsto)} previsto`;
+    if (futuro) return t("dashboard.valorPrevisto", { valor: formatarReal(previsto) });
     if (previsto > 0) {
-      return `${formatarReal(realizado)} + ${formatarReal(previsto)} previsto`;
+      return t("dashboard.valorMaisPrevisto", {
+        realizado: formatarReal(realizado),
+        previsto: formatarReal(previsto),
+      });
     }
     return formatarReal(realizado);
   }
@@ -110,21 +116,21 @@ function GraficoBarras({
   return (
     <div className={`card ${styles.card}`}>
       <div className={styles.barrasTopo}>
-        <h3>{titulo}</h3>
+        <h3>{tituloGrafico}</h3>
         <div className={styles.barrasTopoDireita}>
           <div className={styles.legenda}>
             <span className={styles.legendaItem}>
               <span className={`${styles.legendaCor} ${styles.corRenda}`} />
-              Renda
+              {t("dashboard.renda")}
             </span>
             <span className={styles.legendaItem}>
               <span className={`${styles.legendaCor} ${styles.corGastos}`} />
-              Gastos
+              {t("dashboard.gastos")}
             </span>
             {temPrevisao && (
               <span className={styles.legendaItem}>
                 <span className={`${styles.legendaCor} ${styles.corPrevisao}`} />
-                Previsto
+                {t("dashboard.previsto")}
               </span>
             )}
           </div>
@@ -138,14 +144,14 @@ function GraficoBarras({
           width={largura}
           height={altura}
           role="img"
-          aria-label={`${titulo}: ${dados
+          aria-label={`${tituloGrafico}: ${dados
             .map(
               (d) =>
-                `${d.mesCompleto}, renda ${descrever(
+                `${d.mesCompleto}, ${t("dashboard.renda")} ${descrever(
                   d.rendaRealizada,
                   d.rendaPrevista,
                   d.futuro,
-                )}, gastos ${descrever(
+                )}, ${t("dashboard.gastos")} ${descrever(
                   d.gastosRealizados,
                   d.gastosPrevistos,
                   d.futuro,
@@ -216,14 +222,14 @@ function GraficoBarras({
           >
             <span className={styles.tooltipMes}>
               {barra.mesCompleto}
-              {barra.futuro ? " · previsão" : ""}
+              {barra.futuro ? t("dashboard.previsaoSufixo") : ""}
             </span>
             <span className={`${styles.tooltipLinha} ${styles.tooltipRenda}`}>
-              Renda:{" "}
+              {t("dashboard.rendaLabel")}{" "}
               {descrever(barra.rendaRealizada, barra.rendaPrevista, barra.futuro)}
             </span>
             <span className={`${styles.tooltipLinha} ${styles.tooltipGastos}`}>
-              Gastos:{" "}
+              {t("dashboard.gastosLabel")}{" "}
               {descrever(
                 barra.gastosRealizados,
                 barra.gastosPrevistos,

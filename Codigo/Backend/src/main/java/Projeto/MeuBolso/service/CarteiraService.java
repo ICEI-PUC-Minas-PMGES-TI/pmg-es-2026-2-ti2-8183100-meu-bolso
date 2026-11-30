@@ -194,6 +194,32 @@ public class CarteiraService {
         return achar(c.getContas(), carteiraId) != null;
     }
 
+    /**
+     * Indica se o id corresponde a uma forma de pagamento válida da carteira:
+     * conta bancária, cartão (crédito/débito) ou dinheiro em espécie. Usado para
+     * aceitar gastos pagos em qualquer um desses meios, não só em conta.
+     */
+    public boolean formaPagamentoExiste(String usuarioId, String carteiraId) {
+        if (carteiraId == null || carteiraId.isBlank()) return false;
+        CarteiraUsuario c = repo.findByUsuarioId(usuarioId).orElse(null);
+        if (c == null) return false;
+        return achar(c.getContas(), carteiraId) != null
+            || achar(c.getCartoes(), carteiraId) != null
+            || achar(c.getDinheiroEReservas(), carteiraId) != null;
+    }
+
+    /**
+     * Apelido (nome amigável) de uma conta bancária, ou "Conta" se não achar.
+     * Usado para preencher o campo `carteira` de lançamentos avulsos.
+     */
+    public String apelidoDaConta(String usuarioId, String carteiraId) {
+        CarteiraUsuario c = repo.findByUsuarioId(usuarioId).orElse(null);
+        if (c == null) return "Conta";
+        Map<String, Object> conta = achar(c.getContas(), carteiraId);
+        Object apelido = conta == null ? null : conta.get("apelido");
+        return apelido instanceof String s && !s.isBlank() ? s : "Conta";
+    }
+
     private static Map<String, Object> achar(List<Map<String, Object>> lista, String id) {
         if (lista == null) return null;
         for (Map<String, Object> item : lista) {

@@ -2,7 +2,7 @@
  * Monta as opções do SeletorOpcoes para os formulários de gasto e receita:
  * categorias (com o ícone da categoria) e contas (com a logo do banco e o saldo).
  */
-
+import { nomeCategoria } from "../../utils/Categorias";
 import LogoBanco from "./LogoBanco";
 
 function formatarMoeda(valor) {
@@ -13,7 +13,7 @@ function formatarMoeda(valor) {
 export function opcoesDeCategoria(categorias, Icone) {
   return categorias.map((nome) => ({
     valor: nome,
-    rotulo: nome,
+    rotulo: nomeCategoria(nome),
     icone: <Icone categoria={nome} tamanho={16} />,
   }));
 }

@@ -280,3 +280,36 @@
 .metaAcoes > * {
   flex: 1;
 }
+
+/* Aviso em meta que atingiu o alvo mas segue ativa: "Clique aqui para marcar
+   como concluída". Aparece entre os valores e os botões de ação. */
+.avisoConcluir {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  width: 100%;
+  padding: 8px 12px;
+  background-color: var(--sucesso-fundo);
+  color: var(--sucesso);
+  border: 1px solid var(--sucesso);
+  border-radius: var(--radius-pequeno);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transicao-rapida);
+}
+
+.avisoConcluir:hover:not(:disabled) {
+  background-color: var(--verde-claro);
+}
+
+.avisoConcluir:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.avisoConcluir svg {
+  flex-shrink: 0;
+}

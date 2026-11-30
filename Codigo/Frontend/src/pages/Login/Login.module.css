@@ -464,3 +464,8 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+.login-idioma {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}

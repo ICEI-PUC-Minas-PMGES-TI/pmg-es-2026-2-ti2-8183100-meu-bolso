@@ -1,34 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, UserPen, LogOut, Menu, X, Moon, Sun, Tags, Mail, Trees } from "lucide-react";
 import logo from "/images/Logo_meu_bolso_clean.png";
 import styles from "./Header.module.css";
 import { obterUsuario, sair } from "../../service/Api";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
 import AvatarUsuario from "../AvatarUsuario/AvatarUsuario";
+import LanguageSwitcher from "../LanguageSwitcher/LanguageSwitcher";
 import useTema from "../../hooks/useTema";
 
-// Itens de navegação do topo.
-// Apenas "Visão geral" (/dashboard) existe hoje; os demais ficam como
-// itens visuais ate as paginas serem criadas.
+// Itens de navegação do topo. `chave` aponta para a tradução em nav.*
+// (o texto é resolvido com t() na hora de renderizar).
 const navItems = [
-  { nome: "Visão geral", caminho: "/dashboard" },
-  { nome: "Movimentações", caminho: "/movimentacoes" },
-  { nome: "Carteiras", caminho: "/carteiras" },
-  { nome: "Metas", caminho: "/metas" },
-  { nome: "Simulador", caminho: "/simulador" },
-  { nome: "Assistente IA", caminho: "/assistente" },
-  { nome: "WhatsApp", caminho: "/whatsapp" },
+  { chave: "nav.visaoGeral", caminho: "/dashboard" },
+  { chave: "nav.movimentacoes", caminho: "/movimentacoes" },
+  { chave: "nav.carteiras", caminho: "/carteiras" },
+  { chave: "nav.metas", caminho: "/metas" },
+  { chave: "nav.simulador", caminho: "/simulador" },
+  { chave: "nav.assistente", caminho: "/assistente" },
+  { chave: "nav.whatsapp", caminho: "/whatsapp" },
 ];
 
 function Header() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
 
   // Dados do usuário logado. Mantidos em estado para refletir edições de
   // perfil na hora (o Header lê do localStorage, que muda ao salvar).
   const [usuario, setUsuario] = useState(() => obterUsuario());
-  const nomeExibido = usuario?.nome || usuario?.email || "Usuário";
+  const nomeExibido = usuario?.nome || usuario?.email || t("header.usuarioPadrao");
 
   // Controle do menu suspenso do perfil.
   // `menuAberto` monta o menu; `menuFechando` roda a animação de saída
@@ -157,7 +159,7 @@ function Header() {
         <span className={styles.logoCirculo}>
           <img src={logo} alt="" className={styles.logo} />
         </span>
-        <span className={styles.marcaTexto}>Meu Bolso</span>
+        <span className={styles.marcaTexto}>{t("header.marca")}</span>
       </div>
 
       {/* Centro: navegação. Em telas largas é uma pílula com os links;
@@ -169,54 +171,45 @@ function Header() {
           onClick={() => setNavAberta((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={navAberta}
-          aria-label={navAberta ? "Fechar navegação" : "Abrir navegação"}
+          aria-label={navAberta ? t("header.fecharNavegacao") : t("header.abrirNavegacao")}
         >
           {navAberta ? (
             <X size={20} aria-hidden="true" />
           ) : (
             <Menu size={20} aria-hidden="true" />
           )}
-          <span className={styles.navToggleTexto}>Menu</span>
+          <span className={styles.navToggleTexto}>{t("header.menu")}</span>
         </button>
 
         <nav
           className={`${styles.nav} ${navAberta ? styles.navAberta : ""}`}
-          aria-label="Navegação principal"
+          aria-label={t("header.navegacaoPrincipal")}
         >
-          {navItems.map((item) =>
-            item.futuro ? (
-              <span
-                key={item.nome}
-                className={`${styles.navLink} ${styles.navLinkFuturo}`}
-                aria-disabled="true"
-                title="Em breve"
-              >
-                {item.nome}
-              </span>
-            ) : (
-              <NavLink
-                key={item.nome}
-                to={item.caminho}
-                onClick={() => setNavAberta(false)}
-                className={({ isActive }) =>
-                  `${styles.navLink} ${isActive ? styles.navLinkAtivo : ""}`
-                }
-              >
-                {item.nome}
-              </NavLink>
-            ),
-          )}
+          {navItems.map((item) => (
+            <NavLink
+              key={item.caminho}
+              to={item.caminho}
+              onClick={() => setNavAberta(false)}
+              className={({ isActive }) =>
+                `${styles.navLink} ${isActive ? styles.navLinkAtivo : ""}`
+              }
+            >
+              {t(item.chave)}
+            </NavLink>
+          ))}
         </nav>
       </div>
 
-      {/* Direita: botão de tema + usuário (pílula que abre um menu) */}
+      {/* Direita: idioma + tema + usuário (pílula que abre um menu) */}
       <div className={styles.acoes}>
+        <LanguageSwitcher />
+
         <button
           type="button"
           className={styles.temaBotao}
           onClick={alternarTema}
-          aria-label={temaEscuro ? "Ativar tema claro" : "Ativar tema escuro"}
-          title={temaEscuro ? "Tema claro" : "Tema escuro"}
+          aria-label={temaEscuro ? t("header.temaClaro") : t("header.temaEscuro")}
+          title={temaEscuro ? t("header.temaClaro") : t("header.temaEscuro")}
         >
           {temaEscuro ? (
             <Sun size={18} aria-hidden="true" />
@@ -232,7 +225,7 @@ function Header() {
             onClick={alternarMenu}
             aria-haspopup="menu"
             aria-expanded={menuAberto}
-            aria-label="Abrir menu do perfil"
+            aria-label={t("header.abrirMenuPerfil")}
           >
             <AvatarUsuario
               foto={usuario?.foto}
@@ -276,7 +269,7 @@ function Header() {
                 onClick={handleEditarPerfil}
               >
                 <UserPen size={18} aria-hidden="true" />
-                Editar perfil
+                {t("header.editarPerfil")}
               </button>
 
               <button
@@ -286,7 +279,7 @@ function Header() {
                 onClick={handleCategorias}
               >
                 <Tags size={18} aria-hidden="true" />
-                Categorias
+                {t("nav.categorias")}
               </button>
 
               <button
@@ -296,7 +289,7 @@ function Header() {
                 onClick={handleResumoEmail}
               >
                 <Mail size={18} aria-hidden="true" />
-                Resumo por e-mail
+                {t("header.resumoEmail")}
               </button>
 
               <button
@@ -306,7 +299,7 @@ function Header() {
                 onClick={handlePomar}
               >
                 <Trees size={18} aria-hidden="true" />
-                Meu pomar
+                {t("header.meuPomar")}
               </button>
 
               <button
@@ -316,7 +309,7 @@ function Header() {
                 onClick={handleSair}
               >
                 <LogOut size={18} aria-hidden="true" />
-                Sair
+                {t("header.sair")}
               </button>
             </div>
           )}

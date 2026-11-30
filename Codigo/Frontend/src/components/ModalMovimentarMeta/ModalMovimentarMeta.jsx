@@ -1,7 +1,10 @@
+
 import { useEffect, useState } from "react";
 import { X, ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { listarCarteirasComSaldo } from "../../service/carteirasStorage";
+import { converterValor, formatarMoeda } from "../ReservaEmergencia/reserva";
 import styles from "./ModalMovimentarMeta.module.css";
 
 /**
@@ -25,245 +28,241 @@ import styles from "./ModalMovimentarMeta.module.css";
  *  - onConfirmar: (meta, { tipo, valor, titulo, novoValorAtual, carteiraId }) => void
  */
 
-/** Converte o texto digitado em número (aceita "1.234,56" ou "1234.56"). */
-function converterValor(texto) {
-  if (texto === "" || texto == null) return undefined;
-  const limpo = String(texto)
-    .replace(/[^\d,.-]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
-  const n = parseFloat(limpo);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-/** Formata um número como moeda brasileira (R$). */
-function formatarMoeda(valor) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valor ?? 0);
-}
-
 function ModalMovimentarMeta({ aberto, meta, onFechar, onConfirmar }) {
-  // "deposito" soma ao valor guardado; "retirada" subtrai.
-  const [tipo, setTipo] = useState("deposito");
-  const [valor, setValor] = useState("");
-  const [titulo, setTitulo] = useState("");
-  const [carteiraId, setCarteiraId] = useState("");
-  const [erro, setErro] = useState("");
+	const { t } = useTranslation();
 
-  // Carteiras com saldo (contas) disponíveis como
-  // origem/destino da movimentação. Carregadas da API ao montar o modal.
-  const [carteiras, setCarteiras] = useState([]);
-  // Começa em true: o efeito abaixo roda uma vez, ao montar o modal.
-  const [carregandoCarteiras, setCarregandoCarteiras] = useState(true);
+	// "deposito" soma ao valor guardado; "retirada" subtrai.
+	const [tipo, setTipo] = useState("deposito");
+	const [valor, setValor] = useState("");
+	const [titulo, setTitulo] = useState("");
+	const [carteiraId, setCarteiraId] = useState("");
+	const [erro, setErro] = useState("");
 
-  useEffect(() => {
-    let ativo = true;
-    listarCarteirasComSaldo()
-      .then((lista) => {
-        if (ativo) setCarteiras(lista);
-      })
-      .finally(() => {
-        if (ativo) setCarregandoCarteiras(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, []);
+	// Carteiras com saldo (contas) disponíveis como
+	// origem/destino da movimentação. Carregadas da API ao montar o modal.
+	const [carteiras, setCarteiras] = useState([]);
+	// Começa em true: o efeito abaixo roda uma vez, ao montar o modal.
+	const [carregandoCarteiras, setCarregandoCarteiras] = useState(true);
 
-  if (!aberto || !meta) return null;
+	useEffect(() => {
+		let ativo = true;
+		listarCarteirasComSaldo()
+			.then((lista) => {
+				if (ativo) setCarteiras(lista);
+			})
+			.finally(() => {
+				if (ativo) setCarregandoCarteiras(false);
+			});
+		return () => {
+			ativo = false;
+		};
+	}, []);
 
-  const valorAtual = meta.valorAtual ?? 0;
-  const carteiraSelecionada = carteiras.find((c) => c.id === carteiraId) || null;
+	if (!aberto || !meta) return null;
 
-  function fecharResetando() {
-    setTipo("deposito");
-    setValor("");
-    setTitulo("");
-    setCarteiraId("");
-    setErro("");
-    onFechar();
-  }
+	const valorAtual = meta.valorAtual ?? 0;
+	const carteiraSelecionada = carteiras.find((c) => c.id === carteiraId) || null;
 
-  function handleSubmit(e) {
-    e.preventDefault();
+	function fecharResetando() {
+		setTipo("deposito");
+		setValor("");
+		setTitulo("");
+		setCarteiraId("");
+		setErro("");
+		onFechar();
+	}
 
-    if (!carteiraId) {
-      setErro("Selecione a conta da movimentação.");
-      return;
-    }
+	function handleSubmit(e) {
+		e.preventDefault();
 
-    const valorNum = converterValor(valor);
+		if (!carteiraId) {
+			setErro(t("metas.movimentarModal.erroConta"));
+			return;
+		}
 
-    if (valorNum == null || valorNum <= 0) {
-      setErro("Informe um valor maior que zero.");
-      return;
-    }
+		const valorNum = converterValor(valor);
 
-    if (tipo === "deposito") {
-      // Sai da carteira, entra na meta: carteira precisa ter saldo.
-      if (carteiraSelecionada && valorNum > carteiraSelecionada.saldo) {
-        setErro("Saldo insuficiente na conta para este depósito.");
-        return;
-      }
-    } else {
-      // Retirada: sai da meta, entra na carteira: a meta precisa ter valor.
-      if (valorNum > valorAtual) {
-        setErro("A retirada não pode ser maior que o valor guardado na meta.");
-        return;
-      }
-    }
+		if (valorNum == null || valorNum <= 0) {
+			setErro(t("metas.movimentarModal.erroValor"));
+			return;
+		}
 
-    const novoValorAtual =
-      tipo === "deposito" ? valorAtual + valorNum : valorAtual - valorNum;
+		if (tipo === "deposito") {
+			// Sai da carteira, entra na meta: carteira precisa ter saldo.
+			if (carteiraSelecionada && valorNum > carteiraSelecionada.saldo) {
+				setErro(t("metas.movimentarModal.erroSaldo"));
+				return;
+			}
+		} else {
+			// Retirada: sai da meta, entra na carteira: a meta precisa ter valor.
+			if (valorNum > valorAtual) {
+				setErro(t("metas.movimentarModal.erroRetirada"));
+				return;
+			}
+		}
 
-    if (onConfirmar) {
-      onConfirmar(meta, {
-        tipo,
-        valor: valorNum,
-        titulo: titulo.trim(),
-        novoValorAtual,
-        carteiraId,
-      });
-    }
-    fecharResetando();
-  }
+		const novoValorAtual =
+			tipo === "deposito" ? valorAtual + valorNum : valorAtual - valorNum;
 
-  return (
-    <div className={styles.overlay} onClick={fecharResetando}>
-      <div
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Movimentar meta"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className={styles.cabecalho}>
-          <h2>Movimentar meta</h2>
-          <button
-            className={styles.botaoFechar}
-            type="button"
-            onClick={fecharResetando}
-            aria-label="Fechar"
-          >
-            <X size={20} />
-          </button>
-        </header>
+		if (onConfirmar) {
+			onConfirmar(meta, {
+				tipo,
+				valor: valorNum,
+				titulo: titulo.trim(),
+				novoValorAtual,
+				carteiraId,
+			});
+		}
+		fecharResetando();
+	}
 
-        <p className={styles.resumo}>
-          <span className="texto-secundario texto-pequeno">
-            {meta.nome} · guardado
-          </span>
-          <strong>{formatarMoeda(valorAtual)}</strong>
-        </p>
+	return (
+		<div className={styles.overlay} onClick={fecharResetando}>
+			<div
+				className={styles.modal}
+				role="dialog"
+				aria-modal="true"
+				aria-label={t("metas.movimentarModal.titulo")}
+				onClick={(e) => e.stopPropagation()}
+			>
+				<header className={styles.cabecalho}>
+					<h2>{t("metas.movimentarModal.titulo")}</h2>
+					<button
+						className={styles.botaoFechar}
+						type="button"
+						onClick={fecharResetando}
+						aria-label={t("comum.fechar")}
+					>
+						<X size={20} />
+					</button>
+				</header>
 
-        <form className={styles.form} onSubmit={handleSubmit}>
-          {/* Seletor de tipo de movimentação */}
-          <div
-            className={styles.tipoSeletor}
-            role="group"
-            aria-label="Tipo de movimentação"
-          >
-            <button
-              type="button"
-              className={`${styles.tipoBotao} ${
-                tipo === "deposito" ? styles.tipoAtivoDeposito : ""
-              }`}
-              onClick={() => setTipo("deposito")}
-              aria-pressed={tipo === "deposito"}
-            >
-              <ArrowUpCircle size={18} aria-hidden="true" />
-              Depositar
-            </button>
-            <button
-              type="button"
-              className={`${styles.tipoBotao} ${
-                tipo === "retirada" ? styles.tipoAtivoRetirada : ""
-              }`}
-              onClick={() => setTipo("retirada")}
-              aria-pressed={tipo === "retirada"}
-            >
-              <ArrowDownCircle size={18} aria-hidden="true" />
-              Retirar
-            </button>
-          </div>
+				<p className={styles.resumo}>
+					<span className="texto-secundario texto-pequeno">
+						{t("metas.movimentarModal.guardado", { nome: meta.nome })}
+					</span>
+					<strong>{formatarMoeda(valorAtual)}</strong>
+				</p>
 
-          {/* Carteira vinculada */}
-          <div className={styles.campo}>
-            <label htmlFor="carteira">
-              {tipo === "deposito" ? "De qual conta sai" : "Para qual conta vai"}
-            </label>
-            {carregandoCarteiras ? (
-              <p className={styles.aviso}>Carregando carteiras...</p>
-            ) : carteiras.length === 0 ? (
-              <p className={styles.aviso}>
-                Nenhuma conta com saldo encontrada. Cadastre uma conta na
-                página Carteiras.
-              </p>
-            ) : (
-              <select
-                id="carteira"
-                value={carteiraId}
-                onChange={(e) => setCarteiraId(e.target.value)}
-              >
-                <option value="">Selecione uma conta</option>
-                {carteiras.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome} · {formatarMoeda(c.saldo)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+				<form className={styles.form} onSubmit={handleSubmit}>
+					{/* Seletor de tipo de movimentação */}
+					<div
+						className={styles.tipoSeletor}
+						role="group"
+						aria-label={t("metas.movimentarModal.tipoAria")}
+					>
+						<button
+							type="button"
+							className={`${styles.tipoBotao} ${
+								tipo === "deposito" ? styles.tipoAtivoDeposito : ""
+							}`}
+							onClick={() => setTipo("deposito")}
+							aria-pressed={tipo === "deposito"}
+						>
+							<ArrowUpCircle size={18} aria-hidden="true" />
+							{t("metas.movimentarModal.depositar")}
+						</button>
+						<button
+							type="button"
+							className={`${styles.tipoBotao} ${
+								tipo === "retirada" ? styles.tipoAtivoRetirada : ""
+							}`}
+							onClick={() => setTipo("retirada")}
+							aria-pressed={tipo === "retirada"}
+						>
+							<ArrowDownCircle size={18} aria-hidden="true" />
+							{t("metas.movimentarModal.retirar")}
+						</button>
+					</div>
 
-          <div className={styles.campo}>
-            <label htmlFor="tituloMovimento">Título (opcional)</label>
-            <input
-              id="tituloMovimento"
-              type="text"
-              placeholder={
-                tipo === "deposito" ? "Ex: Aporte mensal" : "Ex: Saque emergencial"
-              }
-              value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
-            />
-          </div>
+					{/* Carteira vinculada */}
+					<div className={styles.campo}>
+						<label htmlFor="carteira">
+							{tipo === "deposito"
+								? t("metas.movimentarModal.deQualConta")
+								: t("metas.movimentarModal.paraQualConta")}
+						</label>
+						{carregandoCarteiras ? (
+							<p className={styles.aviso}>
+								{t("metas.movimentarModal.carregandoCarteiras")}
+							</p>
+						) : carteiras.length === 0 ? (
+							<p className={styles.aviso}>
+								{t("metas.movimentarModal.nenhumaConta")}
+							</p>
+						) : (
+							<select
+								id="carteira"
+								value={carteiraId}
+								onChange={(e) => setCarteiraId(e.target.value)}
+							>
+								<option value="">
+									{t("metas.movimentarModal.selecioneConta")}
+								</option>
+								{carteiras.map((c) => (
+									<option key={c.id} value={c.id}>
+										{c.nome} · {formatarMoeda(c.saldo)}
+									</option>
+								))}
+							</select>
+						)}
+					</div>
 
-          <div className={styles.campo}>
-            <label htmlFor="valorMovimento">Valor</label>
-            <input
-              id="valorMovimento"
-              type="text"
-              inputMode="decimal"
-              placeholder="R$ 0,00"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-            />
-          </div>
+					<div className={styles.campo}>
+						<label htmlFor="tituloMovimento">
+							{t("metas.movimentarModal.titulo2")}
+						</label>
+						<input
+							id="tituloMovimento"
+							type="text"
+							placeholder={
+								tipo === "deposito"
+									? t("metas.movimentarModal.placeholderDeposito")
+									: t("metas.movimentarModal.placeholderRetirada")
+							}
+							value={titulo}
+							onChange={(e) => setTitulo(e.target.value)}
+						/>
+					</div>
 
-          {erro && <p className={styles.erro}>{erro}</p>}
+					<div className={styles.campo}>
+						<label htmlFor="valorMovimento">
+							{t("metas.movimentarModal.valor")}
+						</label>
+						<input
+							id="valorMovimento"
+							type="text"
+							inputMode="decimal"
+							placeholder={t("metas.modal.placeholderValor")}
+							value={valor}
+							onChange={(e) => setValor(e.target.value)}
+						/>
+					</div>
 
-          <div className={styles.formAcoes}>
-            <button
-              type="button"
-              className={styles.btnVoltar}
-              onClick={fecharResetando}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className={styles.btnSalvar}
-              disabled={carregandoCarteiras || carteiras.length === 0}
-            >
-              {tipo === "deposito" ? "Depositar" : "Retirar"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+					{erro && <p className={styles.erro}>{erro}</p>}
+
+					<div className={styles.formAcoes}>
+						<button
+							type="button"
+							className={styles.btnVoltar}
+							onClick={fecharResetando}
+						>
+							{t("comum.cancelar")}
+						</button>
+						<button
+							type="submit"
+							className={styles.btnSalvar}
+							disabled={carregandoCarteiras || carteiras.length === 0}
+						>
+							{tipo === "deposito"
+								? t("metas.movimentarModal.depositar")
+								: t("metas.movimentarModal.retirar")}
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	);
 }
 
 export default ModalMovimentarMeta;

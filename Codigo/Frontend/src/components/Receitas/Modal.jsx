@@ -1,4 +1,5 @@
 import { useEffect, useId } from "react";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 
 import styles from "../../pages/Receitas/Receitas.module.css";
@@ -8,6 +9,7 @@ import styles from "../../pages/Receitas/Receitas.module.css";
  * fechar com Esc ou clique fora, e devolve o foco ao botão que abriu.
  */
 export default function Modal({ titulo, onFechar, largura, children }) {
+  const { t } = useTranslation();
   const idTitulo = useId();
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function Modal({ titulo, onFechar, largura, children }) {
             type="button"
             className={styles["receitas-modal-fechar"]}
             onClick={onFechar}
-            aria-label="Fechar"
+            aria-label={t("comum.fechar")}
           >
             <X size={20} aria-hidden="true" />
           </button>

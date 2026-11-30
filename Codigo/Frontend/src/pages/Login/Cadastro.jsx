@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import logoBranca from "/images/Logo_meu_bolso_branca.png";
 import styles from "./Login.module.css";
 import { Link, useNavigate } from "react-router-dom";
 import { cadastrar } from "../../service/Api";
+import LanguageSwitcher from "../../components/LanguageSwitcher/LanguageSwitcher";
 
 function Cadastro() {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
 
   const [nome, setNome] = useState("");
@@ -21,11 +25,11 @@ function Cadastro() {
 
     // Validações feitas antes de chamar o back (o back também valida)
     if (senha.length < 8) {
-      setErro("A senha deve ter pelo menos 8 caracteres.");
+      setErro(t("cadastro.senhaCurta"));
       return;
     }
     if (senha !== confirmarSenha) {
-      setErro("As senhas não conferem.");
+      setErro(t("cadastro.senhasDiferentes"));
       return;
     }
 
@@ -39,7 +43,7 @@ function Cadastro() {
       });
       // Cadastro ok: vai para o login com uma mensagem de sucesso
       navigate("/", {
-        state: { mensagem: "Cadastro realizado! Faça login para continuar." },
+        state: { mensagemChave: "login.cadastroRealizado" },
       });
     } catch (e) {
       setErro(e.message);
@@ -56,41 +60,43 @@ function Cadastro() {
           <div className={styles["login-marketing-topo"]}>
             <img
               src={logoBranca}
-              alt="Meu Bolso"
+              alt={t("login.marca")}
               className={styles["login-marketing-logo"]}
             />
           </div>
 
           <div className={styles["login-marketing-centro"]}>
             <h2 className={styles["login-marketing-titulo"]}>
-              Comece a cuidar do seu primeiro dinheiro.
+              {t("cadastro.marketingTitulo")}
             </h2>
             <p className={styles["login-marketing-descricao"]}>
-              Mesada, primeiro salário ou aumento: crie sua conta e veja para
-              onde o seu dinheiro vai.
+              {t("cadastro.marketingDescricao")}
             </p>
           </div>
 
           <p className={styles["login-marketing-rodape"]}>
-            As orientações do assistente de IA são educativas e não substituem
-            a consultoria de um profissional financeiro.
+            {t("cadastro.marketingRodape")}
           </p>
         </aside>
 
         {/* PAINEL DIREITO (FORMULÁRIO) */}
         <div className={styles["login-container"]}>
+          <div className={styles["login-idioma"]}>
+            <LanguageSwitcher />
+          </div>
+
           <div className={styles["login-header"]}>
-            <h1>Crie sua conta</h1>
-            <p>Comece a organizar sua vida financeira</p>
+            <h1>{t("cadastro.titulo")}</h1>
+            <p>{t("cadastro.subtitulo")}</p>
           </div>
 
           <form className={styles["login-form"]} onSubmit={handleSubmit}>
             <div className={styles["input-group"]}>
-              <label htmlFor="nome">Nome Completo</label>
+              <label htmlFor="nome">{t("cadastro.nome")}</label>
               <input
                 id="nome"
                 type="text"
-                placeholder="Como você se chama?"
+                placeholder={t("cadastro.nomePlaceholder")}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 required
@@ -98,11 +104,11 @@ function Cadastro() {
             </div>
 
             <div className={styles["input-group"]}>
-              <label htmlFor="email">E-mail</label>
+              <label htmlFor="email">{t("login.email")}</label>
               <input
                 id="email"
                 type="email"
-                placeholder="voce@email.com"
+                placeholder={t("login.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -110,7 +116,7 @@ function Cadastro() {
             </div>
 
             <div className={styles["input-group"]}>
-              <label htmlFor="telefone">Telefone</label>
+              <label htmlFor="telefone">{t("cadastro.telefone")}</label>
               <input
                 id="telefone"
                 type="text"
@@ -120,16 +126,16 @@ function Cadastro() {
                 required
               />
               <p className={styles["input-ajuda"]}>
-                Usado pelo assistente do WhatsApp
+                {t("cadastro.telefoneAjuda")}
               </p>
             </div>
 
             <div className={styles["input-group"]}>
-              <label htmlFor="senha">Senha</label>
+              <label htmlFor="senha">{t("login.senha")}</label>
               <input
                 id="senha"
                 type="password"
-                placeholder="Mínimo de 8 caracteres"
+                placeholder={t("cadastro.senhaPlaceholder")}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
@@ -137,11 +143,11 @@ function Cadastro() {
             </div>
 
             <div className={styles["input-group"]}>
-              <label htmlFor="confirmarSenha">Confirmar Senha</label>
+              <label htmlFor="confirmarSenha">{t("cadastro.confirmarSenha")}</label>
               <input
                 id="confirmarSenha"
                 type="password"
-                placeholder="Repita a senha"
+                placeholder={t("cadastro.confirmarSenhaPlaceholder")}
                 value={confirmarSenha}
                 onChange={(e) => setConfirmarSenha(e.target.value)}
                 required
@@ -150,10 +156,7 @@ function Cadastro() {
 
             <label className={styles["login-termos"]}>
               <input type="checkbox" required />
-              <span>
-                Li e aceito os Termos de uso e a Política de Privacidade, de
-                acordo com a LGPD.
-              </span>
+              <span>{t("cadastro.termos")}</span>
             </label>
 
             {erro && <p className={styles["login-error"]}>{erro}</p>}
@@ -163,12 +166,12 @@ function Cadastro() {
               type="submit"
               disabled={carregando}
             >
-              {carregando ? "Criando conta..." : "Criar conta"}
+              {carregando ? t("cadastro.criandoConta") : t("cadastro.criarConta")}
             </button>
           </form>
 
           <div className={styles["login-register"]}>
-            Já tem conta? <Link to="/">Entrar</Link>
+            {t("cadastro.jaTemConta")} <Link to="/">{t("cadastro.entrar")}</Link>
           </div>
         </div>
       </div>

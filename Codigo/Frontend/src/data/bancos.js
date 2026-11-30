@@ -53,7 +53,7 @@ export function bancoDe(chave) {
     const [nome, cor] = banco;
     return { nome, cor, logo: `/bancos/${chave}.png` };
   }
-  return { nome: "Outro banco", cor: "#334155", logo: "/bancos/padrao.png" };
+  return { nome: i18n.t("carteiras.outroBanco"), cor: "#334155", logo: "/bancos/padrao.png" };
 }
 
 /** Cor de texto legível sobre o hex informado (escuro ou branco). */

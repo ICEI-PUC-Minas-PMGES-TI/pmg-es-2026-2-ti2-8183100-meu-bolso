@@ -68,24 +68,24 @@ export function totaisPorTipo(lista) {
   };
 }
 
-const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-
 function dataLocal(dataISO) {
   const [ano, mes, dia] = dataISO.split("-").map(Number);
   return new Date(ano, mes - 1, dia);
 }
 
-/** "Hoje", "Ontem" ou "Sex, 21 de nov". */
+/**
+ * Descritor do cabeçalho de um dia (o texto é resolvido na renderização,
+ * no idioma atual): { tipo: "hoje" } | { tipo: "ontem" } |
+ * { tipo: "dia", chave: "AAAA-MM-DD" }.
+ */
 export function rotuloDoDia(dataISO, hoje = hojeISO()) {
-  if (dataISO === hoje) return "Hoje";
+  if (dataISO === hoje) return { tipo: "hoje" };
 
   const ontem = dataLocal(hoje);
   ontem.setDate(ontem.getDate() - 1);
-  if (dataISO === hojeISO(ontem)) return "Ontem";
+  if (dataISO === hojeISO(ontem)) return { tipo: "ontem" };
 
-  const data = dataLocal(dataISO);
-  return `${DIAS_SEMANA[data.getDay()]}, ${data.getDate()} de ${MESES_CURTOS[data.getMonth()]}`;
+  return { tipo: "dia", chave: dataISO };
 }
 
 /**

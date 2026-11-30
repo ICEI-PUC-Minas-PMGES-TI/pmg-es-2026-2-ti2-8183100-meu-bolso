@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Simulacao.module.css";
 import { converterValor, validar, simular } from "./calculoSimulacao";
 import { useDadosSimulacao } from "./useDadosSimulacao";
 import FormularioCompra from "./FormularioCompra";
 import ComparacaoCenario from "./ComparacaoCenario";
+import CustoEmHoras from "./CustoEmHoras";
 import ImpactoMetas from "./ImpactoMetas";
 import EstadoCard from "./EstadoCard";
 
@@ -27,7 +29,9 @@ const FORM_INICIAL = {
 };
 
 function Simulacao() {
-  const { carteiras, metas, carregando, erro } = useDadosSimulacao();
+  const { t } = useTranslation();
+
+  const { carteiras, metas, orcamentoMensal, carregando, erro } = useDadosSimulacao();
 
   const [form, setForm] = useState(FORM_INICIAL);
   const [erros, setErros] = useState({});
@@ -65,6 +69,7 @@ function Simulacao() {
         juros: form.juros,
         saldoAtual,
         metas,
+        orcamentoMensal,
       }),
     );
   }
@@ -72,10 +77,8 @@ function Simulacao() {
   return (
     <div className={styles.simulacao}>
       <div className={styles.cabecalho}>
-        <h1>Simulador de compras</h1>
-        <p className="texto-secundario">
-          Entenda o impacto de uma compra antes de decidir.
-        </p>
+        <h1>{t("simulacao.titulo")}</h1>
+        <p className="texto-secundario">{t("simulacao.subtitulo")}</p>
       </div>
 
       {carregando || erro ? (
@@ -92,6 +95,7 @@ function Simulacao() {
 
           <div className={styles.resultado}>
             <ComparacaoCenario saldoAtual={saldoAtual} resultado={resultado} />
+            <CustoEmHoras resultado={resultado} />
             <ImpactoMetas resultado={resultado} temMetas={metas.length > 0} />
           </div>
         </div>

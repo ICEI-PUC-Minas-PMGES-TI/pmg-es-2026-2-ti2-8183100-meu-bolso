@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./CardsResumo.module.css";
 import { formatarReal } from "./formatacao";
@@ -48,30 +49,33 @@ function SeloVariacao({ variacao, altaBoa }) {
 }
 
 function CardsResumo({ resumo }) {
+  const { t } = useTranslation();
+
+  // Cada card guarda a CHAVE do rótulo; o texto é resolvido na renderização.
   const cards = [
     {
-      rotulo: "Saldo atual",
+      chave: "dashboard.saldoAtual",
       valor: resumo.saldoAtual,
       anterior: resumo.saldoAnterior,
       Icone: Wallet,
       altaBoa: true,
     },
     {
-      rotulo: "Guardado",
+      chave: "dashboard.guardado",
       valor: resumo.guardado,
       anterior: resumo.guardadoAnterior,
       Icone: PiggyBank,
       altaBoa: true,
     },
     {
-      rotulo: "Receitas do mês",
+      chave: "dashboard.receitasMes",
       valor: resumo.receitasMes,
       anterior: resumo.receitasAnterior,
       Icone: TrendingUp,
       altaBoa: true,
     },
     {
-      rotulo: "Gastos do mês",
+      chave: "dashboard.gastosMes",
       valor: resumo.gastosMes,
       anterior: resumo.gastosAnterior,
       Icone: TrendingDown,
@@ -81,12 +85,12 @@ function CardsResumo({ resumo }) {
 
   return (
     <div className={styles.grade}>
-      {cards.map(({ rotulo, valor, anterior, Icone, altaBoa }) => {
+      {cards.map(({ chave, valor, anterior, Icone, altaBoa }) => {
         const variacao = calcularVariacao(valor, anterior);
         return (
-          <div key={rotulo} className={`card ${styles.card}`}>
+          <div key={chave} className={`card ${styles.card}`}>
             <div className={styles.topo}>
-              <span className={styles.rotulo}>{rotulo}</span>
+              <span className={styles.rotulo}>{t(chave)}</span>
               <Icone size={18} className={styles.icone} aria-hidden="true" />
             </div>
             <div className={styles.valorLinha}>
@@ -94,7 +98,7 @@ function CardsResumo({ resumo }) {
               <SeloVariacao variacao={variacao} altaBoa={altaBoa} />
             </div>
             {variacao !== null && (
-              <span className={styles.comparacao}>vs. mês anterior</span>
+              <span className={styles.comparacao}>{t("dashboard.vsMesAnterior")}</span>
             )}
           </div>
         );

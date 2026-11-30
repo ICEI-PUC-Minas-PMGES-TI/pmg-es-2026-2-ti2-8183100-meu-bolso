@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowUpDown, LayoutGrid, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
 
 import { OPCOES_ORDENACAO, temFiltroAtivo } from "../../utils/Gastosutils";
@@ -9,6 +10,7 @@ import SeletorOpcoes from "../SeletorOpcoes/SeletorOpcoes";
 import { opcoesDeConta } from "../SeletorOpcoes/opcoes";
 import g from "../../pages/Gastos/Gastos.module.css";
 import styles from "../../pages/Movimentacoes/Movimentacoes.module.css";
+import { nomeCategoria } from "../../utils/Categorias";
 
 // Ícone de uma categoria do filtro, a partir da biblioteca do tipo dela.
 function iconeDaCategoria({ nome, tipo }) {
@@ -16,10 +18,11 @@ function iconeDaCategoria({ nome, tipo }) {
   return <Icone categoria={nome} tamanho={16} />;
 }
 
+// Chips Tudo/Entradas/Saídas: guardam a CHAVE, não o texto.
 const CHIPS = [
-  { valor: VISOES.tudo, rotulo: "Tudo" },
-  { valor: VISOES.entradas, rotulo: "Entradas" },
-  { valor: VISOES.saidas, rotulo: "Saídas" },
+  { valor: VISOES.tudo, chave: "movimentacoes.chipTudo" },
+  { valor: VISOES.entradas, chave: "movimentacoes.entradas" },
+  { valor: VISOES.saidas, chave: "movimentacoes.saidas" },
 ];
 
 /**
@@ -42,6 +45,7 @@ export default function FiltrosMovimentacoes({
   avancadosAbertos,
   onAlternarAvancados,
 }) {
+  const { t } = useTranslation();
   const id = useId();
   const primeiroDia = `${mesSelecionado}-01`;
   const ultimoDia = `${mesSelecionado}-${String(diasDoMes).padStart(2, "0")}`;
@@ -56,9 +60,9 @@ export default function FiltrosMovimentacoes({
   }
 
   return (
-    <div role="search" aria-label="Filtrar movimentações">
+    <div role="search" aria-label={t("movimentacoes.filtrar")}>
       <div className={styles.ferramentas}>
-        <div className={styles.chips} role="group" aria-label="Tipo de movimentação">
+        <div className={styles.chips} role="group" aria-label={t("movimentacoes.tipoMovimentacao")}>
           {CHIPS.map((chip) => (
             <button
               key={chip.valor}
@@ -67,7 +71,7 @@ export default function FiltrosMovimentacoes({
               aria-pressed={visao === chip.valor}
               onClick={() => onVisao(chip.valor)}
             >
-              {chip.rotulo}
+              {t(chip.chave)}
             </button>
           ))}
         </div>
@@ -75,14 +79,14 @@ export default function FiltrosMovimentacoes({
         <div className={`${g["gastos-busca-campo"]} ${styles.busca}`}>
           <Search size={16} aria-hidden="true" />
           <label className={g["gastos-sr-only"]} htmlFor={`${id}-busca`}>
-            Buscar
+            {t("movimentacoes.buscar")}
           </label>
           <input
             id={`${id}-busca`}
             name="busca"
             type="search"
             className="form-input"
-            placeholder="Buscar…"
+            placeholder={t("movimentacoes.buscarPlaceholder")}
             value={filtros.busca}
             onChange={alterar}
             autoComplete="off"
@@ -97,14 +101,14 @@ export default function FiltrosMovimentacoes({
           onClick={onAlternarAvancados}
         >
           <SlidersHorizontal size={16} aria-hidden="true" />
-          Filtros
+          {t("movimentacoes.filtros")}
           {avancadosAtivos > 0 && <span className={g["gastos-contagem"]}>{avancadosAtivos}</span>}
         </button>
 
         {temFiltroAtivo(filtros) && (
           <button type="button" className={`btn btn-secundario ${styles["botao-filtros"]}`} onClick={onLimpar}>
             <X size={16} aria-hidden="true" />
-            Limpar
+            {t("movimentacoes.limpar")}
           </button>
         )}
       </div>
@@ -113,16 +117,16 @@ export default function FiltrosMovimentacoes({
         <div id={`${id}-avancados`} className={`${g["gastos-filtros"]} ${styles.avancados}`}>
           <div className="form-group">
             <label className="form-label" htmlFor={`${id}-categoria`}>
-              Categoria
+              {t("movimentacoes.categoria")}
             </label>
             <SeletorOpcoes
               id={`${id}-categoria`}
               valor={filtros.categoria}
               opcoes={[
-                { valor: "", rotulo: "Todas", icone: <LayoutGrid size={16} aria-hidden="true" /> },
+                { valor: "", rotulo: t("movimentacoes.todas"), icone: <LayoutGrid size={16} aria-hidden="true" /> },
                 ...categorias.map((categoria) => ({
                   valor: categoria.nome,
-                  rotulo: categoria.nome,
+                  rotulo: nomeCategoria(categoria.nome),
                   icone: iconeDaCategoria(categoria),
                 })),
               ]}
@@ -132,13 +136,13 @@ export default function FiltrosMovimentacoes({
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${id}-carteira`}>
-              Carteira
+              {t("movimentacoes.carteira")}
             </label>
             <SeletorOpcoes
               id={`${id}-carteira`}
               valor={filtros.carteira}
               opcoes={[
-                { valor: "", rotulo: "Todas", icone: <Wallet size={16} aria-hidden="true" /> },
+                { valor: "", rotulo: t("movimentacoes.todas"), icone: <Wallet size={16} aria-hidden="true" /> },
                 ...opcoesDeConta(carteiras),
               ]}
               onAlterar={(carteira) => onAlterar({ ...filtros, carteira })}
@@ -147,7 +151,7 @@ export default function FiltrosMovimentacoes({
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${id}-de`}>
-              De
+              {t("movimentacoes.de")}
             </label>
             <input
               id={`${id}-de`}
@@ -163,7 +167,7 @@ export default function FiltrosMovimentacoes({
 
           <div className="form-group">
             <label className="form-label" htmlFor={`${id}-ate`}>
-              Até
+              {t("movimentacoes.ate")}
             </label>
             <input
               id={`${id}-ate`}
@@ -179,14 +183,14 @@ export default function FiltrosMovimentacoes({
 
           <div className={`form-group ${styles["filtro-ordenar"]}`}>
             <label className="form-label" htmlFor={`${id}-ordenar`}>
-              Ordenar por
+              {t("movimentacoes.ordenarPor")}
             </label>
             <SeletorOpcoes
               id={`${id}-ordenar`}
               valor={`${ordenacao.campo}:${ordenacao.direcao}`}
               opcoes={OPCOES_ORDENACAO.map((opcao) => ({
                 valor: opcao.valor,
-                rotulo: opcao.rotulo,
+                rotulo: t(`comum.ordenacao.${opcao.valor}`),
                 icone: <ArrowUpDown size={16} aria-hidden="true" />,
               }))}
               onAlterar={(valor) => {

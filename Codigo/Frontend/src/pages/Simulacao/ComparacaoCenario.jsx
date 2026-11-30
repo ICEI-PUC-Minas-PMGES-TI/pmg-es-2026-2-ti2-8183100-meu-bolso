@@ -1,38 +1,44 @@
 import { ArrowRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Simulacao.module.css";
 import { formatarMoeda } from "./calculoSimulacao";
 
 // Legenda abaixo do valor "depois", conforme o estado da simulação.
-function legendaDepois(resultado) {
-  if (!resultado) return "Aguardando simulação";
+function legendaDepois(resultado, t) {
+  if (!resultado) return t("simulacao.aguardando");
   if (resultado.parcelado) {
-    return `${resultado.nParcelas}x de ${formatarMoeda(resultado.valorParcela)}`;
+    return t("simulacao.nParcelas", {
+      n: resultado.nParcelas,
+      valor: formatarMoeda(resultado.valorParcela),
+    });
   }
-  return "Pagamento à vista";
+  return t("simulacao.pagamentoAVista");
 }
 
 // Card "Comparação do cenário": saldo antes x depois da compra.
 function ComparacaoCenario({ saldoAtual, resultado }) {
+  const { t } = useTranslation();
+
   return (
     <div className={`card ${styles.comparacao}`}>
-      <h3>Comparação do cenário</h3>
+      <h3>{t("simulacao.comparacao")}</h3>
 
       <div className={styles.cenario}>
         <div className={styles.cenarioBloco}>
-          <span className={styles.cenarioRotulo}>Antes da compra</span>
+          <span className={styles.cenarioRotulo}>{t("simulacao.antes")}</span>
           <strong className={styles.cenarioValor}>
             {formatarMoeda(saldoAtual)}
           </strong>
           <span className="texto-secundario texto-pequeno">
-            Saldo da carteira
+            {t("simulacao.saldoCarteira")}
           </span>
         </div>
 
         <ArrowRight size={20} className={styles.cenarioSeta} aria-hidden="true" />
 
         <div className={styles.cenarioBloco}>
-          <span className={styles.cenarioRotulo}>Depois da compra</span>
+          <span className={styles.cenarioRotulo}>{t("simulacao.depois")}</span>
           <strong
             className={`${styles.cenarioValor} ${
               resultado?.saldoNegativo ? styles.valorNegativo : ""
@@ -41,7 +47,7 @@ function ComparacaoCenario({ saldoAtual, resultado }) {
             {resultado ? formatarMoeda(resultado.saldoDepois) : "—"}
           </strong>
           <span className="texto-secundario texto-pequeno">
-            {legendaDepois(resultado)}
+            {legendaDepois(resultado, t)}
           </span>
         </div>
       </div>
@@ -51,13 +57,13 @@ function ComparacaoCenario({ saldoAtual, resultado }) {
         <div className={styles.resumoJuros}>
           <div className={styles.resumoLinha}>
             <span className="texto-secundario texto-pequeno">
-              Total com juros ({resultado.nParcelas}x)
+              {t("simulacao.totalComJuros", { n: resultado.nParcelas })}
             </span>
             <strong>{formatarMoeda(resultado.valorTotal)}</strong>
           </div>
           <div className={styles.resumoLinha}>
             <span className="texto-secundario texto-pequeno">
-              Juros pagos ({resultado.taxaJuros}% a.m.)
+              {t("simulacao.jurosPagos", { taxa: resultado.taxaJuros })}
             </span>
             <strong className={styles.valorNegativo}>
               {formatarMoeda(resultado.totalJuros)}
@@ -68,7 +74,7 @@ function ComparacaoCenario({ saldoAtual, resultado }) {
 
       {resultado?.saldoNegativo && (
         <p className={`mensagem mensagem-alerta ${styles.aviso}`}>
-          Essa compra deixa o saldo da carteira negativo.
+          {t("simulacao.saldoNegativo")}
         </p>
       )}
     </div>

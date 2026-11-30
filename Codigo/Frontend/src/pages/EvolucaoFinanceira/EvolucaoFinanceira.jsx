@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { TrendingUp, AlertCircle } from "lucide-react";
 
 import styles from "./EvolucaoFinanceira.module.css";
 import gastosService from "../../service/gastosService";
 import receitasService from "../../service/receitasService";
 import { listarMetas, obterMovimentacoes } from "../../service/Api";
+import { listarContas } from "../../service/carteirasStorage";
 import {
   ALTURA_GRAFICO,
   agruparPorMes,
@@ -20,13 +22,8 @@ import GraficoInvestimento from "./GraficoInvestimento";
 import SeletorGrafico from "./SeletorGrafico";
 import SeletorPrevisao from "./SeletorPrevisao";
 import CardsResumo from "./CardsResumo";
-import { mesAtualChave, mudarMes, NOMES_MESES } from "../../utils/Gastosutils";
-
-// Rótulo curto do mês a partir da chave "AAAA-MM" -> "Mai".
-function rotuloMesCurto(chave) {
-  const mes = Number(chave.slice(5, 7));
-  return NOMES_MESES[mes - 1].slice(0, 3);
-}
+import { mesAtualChave, mudarMes } from "../../utils/Gastosutils";
+import { mesCurto as rotuloMesCurto } from "../../utils/localizacao";
 
 // ============================================================
 // EVOLUÇÃO FINANCEIRA (RF-06)
@@ -44,8 +41,13 @@ function rotuloMesCurto(chave) {
 // ============================================================
 
 function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = null }) {
+  const { t, i18n } = useTranslation();
+  const idioma = i18n.language; // recalcula rótulos de mês ao trocar o idioma
   const [transacoes, setTransacoes] = useState([]);
   const [aportes, setAportes] = useState([]);
+  // Saldo real das contas (base + todas as movimentações), a mesma fonte
+  // da tela de Carteiras. Usado no card "Saldo atual" para bater com o site.
+  const [saldoCarteiras, setSaldoCarteiras] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
 
@@ -70,22 +72,26 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       setCarregando(true);
       setErro(null);
       try {
-        const [{ gastos }, { receitas }, metas, movimentacoes] =
+        const [{ gastos }, { receitas }, metas, movimentacoes, contas] =
           await Promise.all([
             gastosService.carregarTudo(),
             receitasService.carregarTudo(),
             listarMetas(),
             obterMovimentacoes(),
+            listarContas(),
           ]);
 
         if (!ativo) return;
         setTransacoes(paraTransacoes(gastos, receitas));
         setAportes(extrairAportesInvestimento(metas, movimentacoes));
+        // Saldo total das contas (cada saldo já reflete todas as
+        // movimentações daquela conta no backend).
+        setSaldoCarteiras(
+          (contas ?? []).reduce((soma, c) => soma + (Number(c.saldo) || 0), 0),
+        );
       } catch (e) {
         if (ativo) {
-          setErro(
-            e?.message ?? "Não foi possível carregar a evolução financeira.",
-          );
+          setErro(e?.message ?? t("dashboard.erroEvolucao"));
         }
       } finally {
         if (ativo) setCarregando(false);
@@ -102,7 +108,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   // escolhido no filtro) e deriva as séries dos gráficos.
   const dadosMensais = useMemo(
     () => agruparPorMes(transacoes, { mesesPrevisao }),
-    [transacoes, mesesPrevisao],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transacoes, mesesPrevisao, idioma],
   );
   const dadosAcumulado = useMemo(
     () => calcularAcumulado(dadosMensais),
@@ -143,7 +150,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       total += aportePorMes.get(chave) ?? 0;
       return { chave, mes: rotuloMesCurto(chave), valor: total };
     });
-  }, [investimentosMensais, mesesInvestimento]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [investimentosMensais, mesesInvestimento, idioma]);
 
   // Totais dos cards de resumo (só o realizado, sem previsto/futuro) e os
   // valores do fim do mês anterior, para a variação percentual. O mês
@@ -172,9 +180,19 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     const mes = dadosMensais.find((d) => d.chave === mesAtual);
     const anterior = dadosMensais.find((d) => d.chave === mesAnterior);
 
+    // "Saldo atual" vem do saldo real das contas (base + todas as
+    // movimentações no backend), para bater com a tela de Carteiras.
+    // Enquanto as contas não carregaram, cai no realizado acumulado.
+    const saldoAtual =
+      saldoCarteiras ?? saldoAteMes(mesAtual);
+    // Saldo no fim do mês anterior = saldo atual menos o que entrou/saiu
+    // neste mês (receita soma, gasto subtrai).
+    const movimentoDoMes =
+      (mes?.rendaRealizada ?? 0) - (mes?.gastosRealizados ?? 0);
+
     return {
-      saldoAtual: saldoAteMes(mesAtual),
-      saldoAnterior: saldoAteMes(mesAnterior),
+      saldoAtual,
+      saldoAnterior: saldoAtual - movimentoDoMes,
       guardado: investidoAteMes(mesAtual),
       guardadoAnterior: investidoAteMes(mesAnterior),
       receitasMes: mes?.rendaRealizada ?? 0,
@@ -182,18 +200,21 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       gastosMes: mes?.gastosRealizados ?? 0,
       gastosAnterior: anterior?.gastosRealizados ?? 0,
     };
-  }, [dadosMensais, investimentosMensais]);
+  }, [dadosMensais, investimentosMensais, saldoCarteiras]);
 
   const temDados = dadosMensais.length > 0;
 
   // Meses até o atual x meses futuros (prospecção das recorrências).
   const mesesFuturos = dadosMensais.filter((d) => d.futuro).length;
   const mesesAteHoje = dadosMensais.length - mesesFuturos;
-  const plural = (n) => `${n} ${n === 1 ? "mês" : "meses"}`;
+  const plural = (n) => t("dashboard.mes", { count: n });
   const subtituloAcumulado =
     mesesFuturos > 0
-      ? `Saldo de ${plural(mesesAteHoje)} e previsão para ${plural(mesesFuturos)}`
-      : `Saldo acumulado em ${plural(mesesAteHoje)}`;
+      ? t("dashboard.saldoDeEPrevisao", {
+          meses: plural(mesesAteHoje),
+          previsao: plural(mesesFuturos),
+        })
+      : t("dashboard.saldoAcumuladoEm", { meses: plural(mesesAteHoje) });
 
   const seletor = (
     <SeletorGrafico ativo={graficoAtivo} aoMudar={setGraficoAtivo} />
@@ -212,7 +233,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
     if (carregando) {
       return (
         <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">Carregando sua evolução...</p>
+          <p className="texto-secundario">{t("dashboard.carregandoEvolucao")}</p>
         </div>
       );
     }
@@ -221,7 +242,7 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       return (
         <div className={`card ${styles.estado}`}>
           <AlertCircle size={32} className={styles.estadoIconeErro} aria-hidden="true" />
-          <p className={styles.estadoTitulo}>Não foi possível carregar</p>
+          <p className={styles.estadoTitulo}>{t("dashboard.naoCarregouTitulo")}</p>
           <p className="texto-secundario">{erro}</p>
         </div>
       );
@@ -253,11 +274,8 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
       return (
         <div className={`card ${styles.estado}`}>
           <TrendingUp size={32} className={styles.estadoIcone} aria-hidden="true" />
-          <p className={styles.estadoTitulo}>Ainda não há transações</p>
-          <p className="texto-secundario">
-            Registre seus gastos e receitas para ver a evolução do seu
-            dinheiro ao longo dos meses.
-          </p>
+          <p className={styles.estadoTitulo}>{t("dashboard.semTransacoesTitulo")}</p>
+          <p className="texto-secundario">{t("dashboard.semTransacoesTexto")}</p>
         </div>
       );
     }
@@ -282,14 +300,16 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   }
 
   return (
-    <section className={styles.evolucao} aria-label="Evolução financeira">
+    <section className={styles.evolucao} aria-label={t("dashboard.evolucaoAria")}>
       {mostrarResumo && !carregando && !erro && (
         <CardsResumo resumo={resumo} />
       )}
 
-      {/* Com `lateral` e já carregado: duas colunas (cartões | evolução).
-          Carregando/erro e o caso sem `lateral` ficam em largura total. */}
-      {lateral && !carregando && !erro ? (
+      {/* Com `lateral`: duas colunas (lateral | evolução) — mantidas também
+          durante o carregamento, para que cada bloco mostre o próprio
+          skeleton em vez de sumir. O caso sem `lateral` fica em largura total.
+          O estado de erro ignora as colunas e mostra a mensagem. */}
+      {lateral && !erro ? (
         <div className={styles.corpo}>
           <div className={styles.coluna}>{lateral}</div>
           <div className={styles.coluna}>

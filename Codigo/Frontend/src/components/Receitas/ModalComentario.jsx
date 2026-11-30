@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import { useTranslation } from "react-i18next";
 import { formatarData, formatarMoeda } from "../../utils/Receitasutils";
 import { TAMANHO_MAX_COMENTARIO } from "../../pages/Receitas/Constantes";
 import Modal from "./Modal";
@@ -7,6 +7,7 @@ import styles from "../../pages/Receitas/Receitas.module.css";
 
 /** Mostra o comentário da receita já em modo de edição (visualizar = ler o campo). */
 export default function ModalComentario({ receita, onFechar, onSalvar }) {
+  const { t } = useTranslation();
   const [texto, setTexto] = useState(receita.comentario ?? "");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -18,13 +19,13 @@ export default function ModalComentario({ receita, onFechar, onSalvar }) {
     try {
       await onSalvar(novoTexto);
     } catch (e) {
-      setErro(e.message || "Não foi possível salvar o comentário.");
+      setErro(e.message || t("comentario.erroSalvar"));
       setSalvando(false);
     }
   }
 
   return (
-    <Modal titulo="Comentário" onFechar={onFechar} largura={460}>
+    <Modal titulo={t("comentario.titulo")} onFechar={onFechar} largura={460}>
       <p className={styles["receitas-comentario-contexto"]}>
         <strong>{receita.descricao}</strong>
         <span className="texto-secundario">
@@ -41,7 +42,7 @@ export default function ModalComentario({ receita, onFechar, onSalvar }) {
       >
         <div className="form-group">
           <label className="form-label" htmlFor="comentario-texto">
-            Observação
+            {t("comentario.observacao")}
           </label>
           <textarea
             id="comentario-texto"
@@ -71,16 +72,16 @@ export default function ModalComentario({ receita, onFechar, onSalvar }) {
               onClick={() => salvar("")}
               disabled={salvando}
             >
-              Remover comentário
+              {t("comentario.remover")}
             </button>
           )}
 
           <button type="button" className="btn btn-secundario" onClick={onFechar}>
-            Cancelar
+            {t("comum.cancelar")}
           </button>
 
           <button type="submit" className="btn btn-primario" disabled={salvando}>
-            {salvando ? "Salvando..." : "Salvar"}
+            {salvando ? t("comum.salvando") : t("comum.salvar")}
           </button>
         </div>
       </form>

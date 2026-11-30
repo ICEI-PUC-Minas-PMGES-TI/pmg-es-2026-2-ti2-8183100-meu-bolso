@@ -1,5 +1,8 @@
 // Comunicação com o back-end (Spring Boot) e controle da sessão do usuário.
 
+import { LOCALES } from "../i18n";
+import { idiomaAtual } from "../utils/localizacao";
+
 // Endereço da API. Pode ser trocado no arquivo .env (VITE_API_URL).
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -53,16 +56,20 @@ export function estaLogado() {
    ======================================== */
 
 export class ApiError extends Error {
-  constructor(mensagem, status) {
+  // `codigo` é a chave estável vinda do back (ex.: "erro.gasto.naoEncontrado"),
+  // para a tela tratar erros específicos sem depender do texto.
+  constructor(mensagem, status, codigo = null) {
     super(mensagem);
     this.status = status;
+    this.codigo = codigo;
   }
 }
 
-function mensagemDeErro(status, dados) {
-  // 400 = validação do back; o detalhe por campo fica em "errors", então usamos uma mensagem simples.
-  if (status === 400) return "Confira os dados informados e tente novamente.";
-  return dados.message || "Algo deu errado. Tente novamente.";
+// A API devolve as mensagens JÁ TRADUZIDAS (no idioma do Accept-Language), no
+// formato { codigo, mensagem }. Exibimos como vieram; o campo antigo "message"
+// é mantido como fallback para compatibilidade.
+function mensagemDeErro(dados) {
+  return dados.mensagem || dados.message || "Algo deu errado. Tente novamente.";
 }
 
 async function requisicao(
@@ -71,6 +78,10 @@ async function requisicao(
 ) {
   const headers = {};
   if (corpo !== undefined) headers["Content-Type"] = "application/json";
+
+  // Idioma lido NA HORA da requisição: toda chamada diz ao back em que idioma
+  // quer as mensagens de erro/validação (pt-BR ou en-US).
+  headers["Accept-Language"] = LOCALES[idiomaAtual()];
 
   if (autenticado) {
     const token = obterToken();
@@ -97,7 +108,7 @@ async function requisicao(
   if (!resposta.ok) {
     // Token inválido ou expirado em rota protegida: encerra a sessão local
     if (resposta.status === 401 && autenticado) sair();
-    throw new ApiError(mensagemDeErro(resposta.status, dados), resposta.status);
+    throw new ApiError(mensagemDeErro(dados), resposta.status, dados.codigo ?? null);
   }
 
   return dados;
@@ -177,9 +188,18 @@ export async function atualizarMeta(id, dados) {
   });
 }
 
-// Exclui uma meta pelo id.
-export async function excluirMeta(id) {
-  return requisicao(`/api/metas/${id}`, {
+// Exclui uma meta pelo id. Quando a meta ainda tem dinheiro guardado, é
+// preciso dizer o destino do valor:
+//   - destino "carteira" + carteiraId: devolve o valor àquela conta;
+//   - destino "gasto": registra o valor como um gasto (sem debitar conta).
+// Sem destino, só funciona se a meta estiver sem saldo (senão o back responde
+// 409 pedindo a escolha).
+export async function excluirMeta(id, { destino, carteiraId } = {}) {
+  const params = new URLSearchParams();
+  if (destino) params.set("destino", destino);
+  if (carteiraId) params.set("carteiraId", carteiraId);
+  const query = params.toString();
+  return requisicao(`/api/metas/${id}${query ? `?${query}` : ""}`, {
     metodo: "DELETE",
     autenticado: true,
   });
@@ -200,6 +220,16 @@ export async function movimentarMeta(id, dados) {
 // Lista o histórico de movimentações de uma meta (mais recente primeiro).
 export async function listarMovimentacoesMeta(id) {
   return requisicao(`/api/metas/${id}/movimentacoes`, { autenticado: true });
+}
+
+// Conclui a meta (decisão do usuário). Atingir o valor-alvo não conclui
+// sozinho: o usuário escolhe quando marcar como concluída. Devolve a meta já
+// com concluidaEm; o back-end grava a conquista do Pomar.
+export async function concluirMeta(id) {
+  return requisicao(`/api/metas/${id}/concluir`, {
+    metodo: "POST",
+    autenticado: true,
+  });
 }
 
 // Lista as conquistas (metas concluídas) do usuário logado, da mais recente
