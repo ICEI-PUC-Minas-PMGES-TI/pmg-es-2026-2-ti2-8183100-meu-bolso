@@ -23,12 +23,13 @@ O **Meu Bolso** controla a vida financeira de jovens. Cada **usuário** faz logi
 | `receitaRecorrencias` | `ReceitaRecorrencia` | Regras de receita recorrente (repetir todo mês), espelho das recorrências de gasto. |
 | `transacoes` | `MovimentacaoMeta` | Movimentações (aporte/retirada) das metas; fonte do histórico "Movimentações recentes" do painel de metas. |
 | `transferencias` | `Transferencia` | Transferências entre contas do usuário, guardadas para o histórico (saída na origem, entrada no destino). |
+| `conquistas` | `Conquista` | Troféu permanente de uma meta concluída; sobrevive à exclusão da meta (guarda cópia dos dados). Alimenta o Pomar. |
 | `conversas_whatsapp` | `ConversaWhatsApp` | Estado da conversa do chatbot do WhatsApp (etapa do fluxo e dados já informados), um documento por chat. |
 | `preferencias_resumo` | `PreferenciaResumo` | Preferência do resumo semanal por e-mail (ativo, último envio e hash do token de cancelamento), um por usuário. |
 
-> **Não é coleção:** o **Resumo Financeiro** (calculado a partir de gastos, orçamento e metas) e o **extrato** de conta e cartão (derivado dos gastos por `carteiraId`).
+> **Não é coleção:** o **Resumo Financeiro** (calculado a partir de gastos, orçamento e metas) e o **extrato** de conta e cartão (derivado dos gastos/receitas por `carteiraId`).
 
-> **Nota:** o detalhamento de atributos, relacionamentos, diagrama e exemplos das seções 3 a 6 ainda não inclui: `receitas`, `receitaRecorrencias`, `transacoes`, `transferencias`, `conversas_whatsapp` e `preferencias_resumo`.
+> **Nota:** o detalhamento completo de atributos, relacionamentos e exemplos das seções 3 a 6 foca nas coleções principais; `receitaRecorrencias`, `transferencias`, `conversas_whatsapp` e `preferencias_resumo` seguem os mesmos padrões das suas análogas (`recorrencias`, `gastos`, etc.).
 
 ---
 
@@ -55,14 +56,20 @@ O **Meu Bolso** controla a vida financeira de jovens. Cada **usuário** faz logi
 | `valorAtual` | Decimal128 (BigDecimal) | Quanto já foi acumulado; nasce em zero e só muda por depósito/retirada. |
 | `prazo` | Date (LocalDate) | Data-alvo (pode ser nula; sempre nula na reserva). |
 | `prioridade` | String | `"alta"`, `"media"` ou `"baixa"` (a reserva é sempre `"alta"`). |
+| `criadaEm` | Date (Instant) | Quando a meta foi criada. Pode ser nula em documentos antigos. |
+| `concluidaEm` | Date (Instant) | Quando a meta foi concluída (decisão do usuário). Nula enquanto não concluída; limpa de volta a nula se uma retirada deixar o valor abaixo do alvo. |
+| `corArvore` | String | Cor da árvore no Pomar/Dashboard: `"rosa"` (padrão), `"branca"`, `"amarela"` ou `"verde"`. Nula = padrão. |
+| `investimento` | Boolean | Se o usuário classificou a meta como investimento. Nula = sem escolha. |
 | `horizonteMeses` | Integer | Só na reserva: quantos meses ela deve sustentar (3, 6 ou 12; padrão 6). |
 | `minimoAutomatico` | Boolean | Só na reserva: `true` = mínimo calculado na consulta a partir dos gastos; `false` = usa `valorMinimo`. |
 | `valorMinimo` | Decimal128 (BigDecimal) | Só na reserva com mínimo manual: valor mínimo fixo informado pelo usuário. |
 | `custoMensalInformado` | Decimal128 (BigDecimal) | Só na reserva: custo mensal informado pelo usuário, usado quando não há dados para estimar. |
 
-> **Reserva de emergência (RF-03):** não tem valor-alvo, só um **valor mínimo** para os próximos `horizonteMeses`. No modo automático, o mínimo **não é gravado**: o `ReservaService` calcula na consulta a prospecção mês a mês (gastos fixos previstos pelas recorrências ativas + média dos gastos não recorrentes dos 3 últimos meses completos), arredondada para cima na centena. Sem histórico, usa o orçamento do mês, depois só os fixos, depois o `custoMensalInformado`. O `GET /api/metas` devolve também o mínimo efetivo, o nível de alerta (`vazia`, `critica` < 50%, `atencao` < 100%, `protegida`) e quantos meses de gastos o valor guardado cobre.
+> **Reserva de emergência (RF-03):** não tem valor-alvo, só um **valor mínimo** para os próximos `horizonteMeses`. No modo automático, o mínimo **não é gravado**: o `ReservaService` calcula na consulta a prospecção mês a mês (gastos fixos previstos pelas recorrências ativas + média dos gastos não recorrentes dos 3 últimos meses completos), arredondada para cima na centena. Sem histórico, usa o orçamento do mês, depois só os fixos, depois o `custoMensalInformado`. O `GET /api/metas` devolve também o mínimo efetivo, o nível de alerta (`vazia`, `critica` < 50%, `atencao` < 100%, `protegida`) e quantos meses de gastos o valor guardado cobre. A reserva nunca "conclui".
 >
-> **Exclusão:** meta com `valorAtual` > 0 não pode ser excluída (409); o dinheiro precisa ser retirado antes.
+> **Conclusão (RF-02):** atingir o valor-alvo **não** conclui a meta automaticamente — a conclusão é uma ação do usuário (`POST /api/metas/{id}/concluir`), que grava `concluidaEm` e cria a `Conquista` (Pomar). Uma retirada que deixe uma meta concluída abaixo do alvo limpa `concluidaEm` e remove a conquista (o Pomar reflete o estado atual).
+>
+> **Exclusão com destino do dinheiro:** meta com `valorAtual` > 0 não é apagada sem mais: o cliente escolhe o destino via `DELETE /api/metas/{id}?destino=`. Com `destino=carteira` (e `carteiraId`), o valor volta à conta e é registrado como uma **receita** não contábil (`contabil=false`, não entra em Entradas/Saldo). Com `destino=gasto`, o valor vira um **gasto** na categoria padrão `"Metas"`. Sem `destino` e com saldo, responde 409. A `Conquista` (se houver) é permanente e **não** é apagada na exclusão.
 
 ### 3.3 `carteiras` (`CarteiraUsuario`)
 | Atributo | Tipo | Descrição |
@@ -125,6 +132,29 @@ O **Meu Bolso** controla a vida financeira de jovens. Cada **usuário** faz logi
 | `tokenHash` | String (**único**) | Hash do token (o valor puro só existe no link do e-mail). |
 | `expiraEm` | Date (Instant, **TTL**) | Expiração; índice TTL (`expireAfterSeconds = 0`) faz o MongoDB apagar o documento. |
 
+### 3.8 `receitas` (`Receita`)
+Espelho simétrico de `gastos` (entradas em vez de saídas). Mesmos campos de `gastos` (`usuarioId`, `descricao`, `categoria`, `carteira`, `carteiraId`, `data`, `valor`, `comentario`, `recorrenciaId`) e mais um:
+
+| Atributo | Tipo | Descrição |
+|---|---|---|
+| `contabil` | Boolean \| null | Se a receita entra nos totais de Entradas/Saldo do mês. Receitas normais: `true`/nula. A **devolução** do dinheiro ao excluir uma meta (destino `carteira`) é gravada como receita com `contabil=false`: aparece no extrato da conta, mas **não** é renda nova, então fica fora dos totais. Documentos antigos sem o campo (nulo) contam normalmente. |
+
+### 3.9 `conquistas` (`Conquista`)
+Troféu permanente de uma meta concluída, mostrado no Pomar. Gravado uma vez na conclusão e **nunca sobrescrito**; sobrevive à exclusão da meta (por isso guarda uma cópia dos dados, não só a referência).
+
+| Atributo | Tipo | Descrição |
+|---|---|---|
+| `_id` | String | Determinístico: `usuarioId + ":" + metaId`. Garante no máximo uma conquista por meta. |
+| `usuarioId` | String (ref → `usuarios`, **indexado**) | Dono da conquista. |
+| `metaId` | String | Meta de origem (pode já não existir mais). |
+| `nome` | String | Cópia do nome da meta no momento da conclusão. |
+| `valor` | Decimal128 (BigDecimal) | Cópia do valor-alvo da meta. |
+| `corArvore` | String | Cópia da cor da árvore. |
+| `criadaEm` | Date (Instant) | Cópia da data de criação da meta (pode ser nula). |
+| `concluidaEm` | Date (Instant) | Quando a meta foi concluída. |
+
+> A conquista é removida quando a meta é **desconcluída** (retirada abaixo do alvo). Na **exclusão** da meta, a conquista permanece (o troféu sobrevive).
+
 ---
 
 ## 4. Relacionamentos, cardinalidades e justificativas
@@ -137,9 +167,14 @@ O **Meu Bolso** controla a vida financeira de jovens. Cada **usuário** faz logi
 | `usuarios` → `orcamentos` | 1 : 1 | **Referência** (`usuarioId` único) | Um teto mensal por usuário. |
 | `usuarios` → `recorrencias` | 1 : 0..N | **Referência** (`usuarioId`) | Cada regra é consultada e processada isoladamente. |
 | `recorrencias` → `gastos` | 1 : 0..N | **Referência** (`recorrenciaId`) | Cada gasto gerado aponta para a regra que o originou. |
+| `usuarios` → `receitas` | 1 : 0..N | **Referência** (`usuarioId`) | Entradas crescem indefinidamente; consulta sempre por usuário. |
+| `usuarios` → `receitaRecorrencias` | 1 : 0..N | **Referência** (`usuarioId`) | Espelho das recorrências de gasto para entradas. |
+| `metas` → `transacoes` | 1 : 0..N | **Referência** (`metaId`) | Cada aporte/retirada da meta é uma movimentação no histórico. |
+| `metas` → `conquistas` | 1 : 0..1 | **Referência** (`metaId`, `_id` determinístico) | No máximo uma conquista por meta concluída; sobrevive à exclusão da meta. |
+| `usuarios` → `transferencias` | 1 : 0..N | **Referência** (`usuarioId`) | Histórico de transferências entre contas. |
 | `usuarios` → `tokens_recuperacao` | 1 : 0..N | **Referência** (`usuarioId`) + **TTL** | Tokens temporários, apagados automaticamente ao expirar. |
 | `carteiras` → cartões/contas/dinheiro/movs | 1 : 0..N | **Embutido** | Lidos e salvos sempre juntos, como estado único da tela de Carteira. |
-| `gastos`/`recorrencias` → item de `carteiras` | N : 0..1 | **Referência lógica** (`carteiraId`) | O item é embutido, então não há chave estrangeira. O back ignora o ajuste se o item não existir mais. |
+| `gastos`/`receitas`/`recorrencias` → item de `carteiras` | N : 0..1 | **Referência lógica** (`carteiraId`) | O item é embutido, então não há chave estrangeira. O back ignora o ajuste se o item não existir mais. |
 
 ### Princípio adotado (embutir vs. referenciar)
 - **Embutir** → o conteúdo da `carteira` (cartões, contas, dinheiro/reservas, movimentações de dinheiro), porque é lido e gravado como um bloco único por usuário.
@@ -165,11 +200,16 @@ erDiagram
     USUARIOS ||--o{ METAS : "define (0..N)"
     USUARIOS ||--|| CARTEIRAS : "possui (1)"
     USUARIOS ||--o{ GASTOS : "registra (0..N)"
+    USUARIOS ||--o{ RECEITAS : "registra (0..N)"
     USUARIOS ||--|| ORCAMENTOS : "define (1)"
     USUARIOS ||--o{ RECORRENCIAS : "cria (0..N)"
     USUARIOS ||--o{ TOKENS_RECUPERACAO : "gera (0..N)"
     RECORRENCIAS ||--o{ GASTOS : "gera (0..N)"
     GASTOS }o--o| CARTEIRAS : "paga com (item embutido)"
+    RECEITAS }o--o| CARTEIRAS : "entra em (item embutido)"
+    METAS ||--o{ TRANSACOES : "movimenta (0..N)"
+    METAS ||--o| CONQUISTAS : "conclui (0..1)"
+    USUARIOS ||--o{ TRANSFERENCIAS : "faz (0..N)"
 
     USUARIOS {
         string _id
@@ -183,10 +223,58 @@ erDiagram
         string _id
         string usuarioId "ref"
         string nome
+        string tipo "objetivo ou reserva"
         decimal valorAlvo
         decimal valorAtual
         date prazo
         string prioridade
+        date criadaEm
+        date concluidaEm
+        string corArvore
+        bool investimento
+        int horizonteMeses "reserva"
+        bool minimoAutomatico "reserva"
+        decimal valorMinimo "reserva"
+    }
+    RECEITAS {
+        string _id
+        string usuarioId "ref"
+        string descricao
+        string categoria
+        string carteira
+        string carteiraId "ref logica opcional"
+        string data
+        decimal valor
+        string comentario
+        string recorrenciaId "ref opcional"
+        bool contabil
+    }
+    TRANSACOES {
+        string _id
+        string usuarioId "ref"
+        string metaId "ref"
+        string carteiraId
+        string tipo "deposito ou retirada"
+        decimal valor
+        date data
+    }
+    CONQUISTAS {
+        string _id "usuarioId:metaId"
+        string usuarioId "ref"
+        string metaId
+        string nome
+        decimal valor
+        string corArvore
+        date criadaEm
+        date concluidaEm
+    }
+    TRANSFERENCIAS {
+        string _id
+        string usuarioId "ref"
+        string origemId
+        string destinoId
+        decimal valor
+        date data
     }
     CARTEIRAS {
         string _id
@@ -244,11 +332,21 @@ erDiagram
 ```
 
 ```json
-// metas
-{ "_id": "m1", "usuarioId": "u1", "nome": "Reserva de emergência",
+// metas (objetivo)
+{ "_id": "m1", "usuarioId": "u1", "nome": "Viagem de férias", "tipo": "objetivo",
   "valorAlvo": { "$numberDecimal": "3000.00" },
   "valorAtual": { "$numberDecimal": "900.00" },
-  "prazo": "2026-12-31", "prioridade": "alta" }
+  "prazo": "2026-12-31", "prioridade": "alta",
+  "corArvore": "verde", "investimento": false,
+  "criadaEm": "2026-09-01T12:00:00Z", "concluidaEm": null }
+```
+
+```json
+// metas (reserva de emergência — sem valorAlvo nem prazo)
+{ "_id": "m2", "usuarioId": "u1", "nome": "Reserva de emergência", "tipo": "reserva",
+  "valorAtual": { "$numberDecimal": "1800.00" }, "prioridade": "alta",
+  "horizonteMeses": 6, "minimoAutomatico": false,
+  "valorMinimo": { "$numberDecimal": "6000.00" } }
 ```
 
 ```json
@@ -256,6 +354,20 @@ erDiagram
 { "_id": "g1", "usuarioId": "u1", "descricao": "Mercado",
   "categoria": "Alimentação", "carteira": "Nubank", "carteiraId": "conta-nubank", "data": "2026-10-16",
   "valor": { "$numberDecimal": "142.90" }, "comentario": "", "recorrenciaId": null }
+```
+
+```json
+// receitas (entrada normal — conta nos totais)
+{ "_id": "rc1", "usuarioId": "u1", "descricao": "Salário",
+  "categoria": "Salário", "carteira": "Nubank", "carteiraId": "conta-nubank", "data": "2026-10-05",
+  "valor": { "$numberDecimal": "3200.00" }, "comentario": "", "recorrenciaId": null, "contabil": true }
+```
+
+```json
+// conquistas (troféu de meta concluída; _id determinístico usuarioId:metaId)
+{ "_id": "u1:m1", "usuarioId": "u1", "metaId": "m1", "nome": "Viagem de férias",
+  "valor": { "$numberDecimal": "3000.00" }, "corArvore": "verde",
+  "criadaEm": "2026-09-01T12:00:00Z", "concluidaEm": "2026-12-10T18:30:00Z" }
 ```
 
 ```json
@@ -293,9 +405,9 @@ As coleções abaixo fazem parte do modelo conceitual do projeto, mas **ainda n�
 
 | Coleção | Finalidade |
 |---|---|
-| `categorias` | Categorias do usuário como documentos próprios (hoje a categoria é um texto livre em `gastos`/`recorrencias`). |
-| `transacoes` | Modelo unificado de entradas/saídas e aportes a metas (hoje há `gastos`; aportes a meta ainda não geram transação). (já existe uma coleção `transacoes` com outra finalidade: ver seção 2) |
 | `planejamentosMensais` | Planejamento do mês com itens por categoria. |
 | `simulacoes` | Histórico de simulações de decisões/compras. |
 | `orientacoesIA` | Perguntas e respostas do assistente de IA. O chat com IA atual não persiste conversas: o histórico fica só na sessão da tela e os contadores de limite de uso ficam em memória no back-end; esta coleção seria criada se o histórico passar a ser salvo. |
 | `conteudosInvestimento` | Conteúdo educativo geral sobre investimentos. |
+
+> **Já implementadas** (antes listadas aqui como planejadas): a biblioteca de `categorias` por usuário virou coleção própria (`Categoria`), e `transacoes` existe como as movimentações de meta (`MovimentacaoMeta`). Ver a seção 2.
