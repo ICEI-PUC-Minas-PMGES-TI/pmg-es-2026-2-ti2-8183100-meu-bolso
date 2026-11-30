@@ -38,14 +38,14 @@
     }
 
     export function formatarMesExtenso(chave) {
-    const [ano, mes] = chave.split("-");
-    return `${NOMES_MESES[Number(mes) - 1]} de ${ano}`;
+    const texto = mesExtenso(chave);
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
     }
 
     export function mudarMes(chave, delta) {
     const [ano, mes] = chave.split("-").map(Number);
-    const texto = mesExtenso(chave);
-    return texto.charAt(0).toUpperCase() + texto.slice(1);
+    const data = new Date(ano, mes - 1 + delta, 1);
+    return `${data.getFullYear()}-${pad(data.getMonth() + 1)}`;
     }
 
     export function diasNoMes(chave) {

@@ -1,24 +1,23 @@
 import { Target } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Simulacao.module.css";
 import { formatarMoeda } from "./calculoSimulacao";
 
 // Conteúdo do card conforme o estado (sem simulação, sem metas, ou lista).
 function Conteudo({ resultado, temMetas }) {
+  const { t } = useTranslation();
+
   if (!resultado) {
     return (
       <p className={`texto-secundario ${styles.placeholder}`}>
-        Preencha os dados e clique em &quot;Calcular impacto&quot;.
+        {t("simulacao.preenchaDados")}
       </p>
     );
   }
 
   if (!temMetas) {
-    return (
-      <p className="texto-secundario">
-        Você ainda não tem metas para avaliar o impacto.
-      </p>
-    );
+    return <p className="texto-secundario">{t("simulacao.semMetas")}</p>;
   }
 
   return (
@@ -31,7 +30,7 @@ function Conteudo({ resultado, temMetas }) {
           <div className={styles.metaInfo}>
             <strong>{m.nome}</strong>
             <span className="texto-secundario texto-pequeno">
-              Falta guardar {formatarMoeda(m.faltava)}
+              {t("simulacao.faltaGuardar", { valor: formatarMoeda(m.faltava) })}
             </span>
           </div>
           <span
@@ -39,7 +38,7 @@ function Conteudo({ resultado, temMetas }) {
               m.compromete ? styles.statusRuim : styles.statusOk
             }`}
           >
-            {m.compromete ? "Compromete" : "Sem impacto"}
+            {m.compromete ? t("simulacao.compromete") : t("simulacao.semImpacto")}
           </span>
         </li>
       ))}
@@ -49,9 +48,11 @@ function Conteudo({ resultado, temMetas }) {
 
 // Card "Impacto no seu planejamento": reflexo da compra nas metas.
 function ImpactoMetas({ resultado, temMetas }) {
+  const { t } = useTranslation();
+
   return (
     <div className={`card ${styles.planejamento}`}>
-      <h3>Impacto no seu planejamento</h3>
+      <h3>{t("simulacao.impacto")}</h3>
       <Conteudo resultado={resultado} temMetas={temMetas} />
     </div>
   );

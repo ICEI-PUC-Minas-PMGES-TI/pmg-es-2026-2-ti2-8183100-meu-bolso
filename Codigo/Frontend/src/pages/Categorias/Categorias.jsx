@@ -61,6 +61,7 @@ function descreverUso(u, nomeDoMes, t) {
  * celular a página mostra um de cada vez, escolhido pelas abas.
  */
 function PainelCategorias({ tipo, uso, nomeDoMes, onAlterado, oculto }) {
+  const { t } = useTranslation();
   const ehReceita = tipo === TIPO_RECEITA;
   const categorias = useCategorias(tipo);
 
@@ -300,6 +301,7 @@ if (!window.confirm(t("categorias.confirmarRemover", { nome: nomeCategoria(categ
 }
 
 export default function Categorias() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   // Aba ativa no celular (no desktop os dois tipos aparecem lado a lado).
   const aba = searchParams.get("tipo") === TIPO_RECEITA ? TIPO_RECEITA : TIPO_GASTO;
@@ -334,7 +336,9 @@ export default function Categorias() {
   }, []);
 
   const mes = mesAtualChave();
-  const nomeDoMes = NOMES_MESES[Number(mes.slice(5, 7)) - 1].toLowerCase();
+  const nomeDoMes = formatadorData({ month: "long" }).format(
+  new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)) - 1, 15),
+);
 
   const usoGastos = useMemo(
     () => (dados.gastos ? calcularUso(dados.gastos.gastos, dados.gastos.recorrencias, mes) : null),

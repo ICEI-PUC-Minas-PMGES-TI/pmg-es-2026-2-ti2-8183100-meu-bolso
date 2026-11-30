@@ -3,7 +3,7 @@
  *  - movimentacoesPorItem: ainda consumido por EvolucaoFinanceira/dados.js
  *  - formatarBRL: utilitário de formatação monetária
  */
-
+import { formatadorNumero } from "../../utils/localizacao";
 /** Movimentações fictícias indexadas por item selecionado. */
 export const movimentacoesPorItem = {
   "conta-nubank": [
@@ -31,8 +31,6 @@ export const movimentacoesPorItem = {
 /** Formata número para BRL. */
 export function formatarBRL(valor) {
   if (typeof valor !== "number") return valor ?? "";
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
+  return formatadorNumero({ style: "currency", currency: "BRL" }).format(valor);
+  };
+

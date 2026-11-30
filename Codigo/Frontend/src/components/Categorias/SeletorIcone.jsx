@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CATALOGO, buscarIcones, iconeDe } from "../../data/categoriaIcones";
+import { buscarIcones, iconeDe, rotuloIcone } from "../../data/categoriaIcones";
 import styles from "./GerenciarCategorias.module.css";
 
 /**
