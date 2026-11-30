@@ -357,18 +357,16 @@ export default function Categorias() {
     <section className={g["gastos-pagina"]}>
       <header className={g["gastos-topo"]}>
         <div>
-          <h1 className={g["gastos-titulo"]}>Categorias</h1>
-          <p className={g["gastos-subtitulo"]}>
-            Organize as categorias dos seus gastos e receitas. As mudanças valem no site e no WhatsApp.
-          </p>
+          <h1 className={g["gastos-titulo"]}>{t("categorias.titulo")}</h1>
+          <p className={g["gastos-subtitulo"]}>{t("categorias.subtitulo")}</p>
         </div>
         <Link to="/movimentacoes" className={`btn btn-secundario ${styles["link-movimentacoes"]}`}>
-          Ver movimentações
+          {t("categorias.verMovimentacoes")}
         </Link>
       </header>
 
       {/* Só no celular: escolhe qual dos dois cards aparece. */}
-      <div className={styles.abas} role="tablist" aria-label="Tipo de categoria">
+      <div className={styles.abas} role="tablist" aria-label={t("categorias.tipoCategoria")}>
         <button
           type="button"
           role="tab"
@@ -376,7 +374,7 @@ export default function Categorias() {
           className={aba === TIPO_GASTO ? styles["aba-ativa"] : ""}
           onClick={() => trocarAba(TIPO_GASTO)}
         >
-          Gastos
+          {t("categorias.abaGastos")}
         </button>
         <button
           type="button"
@@ -385,7 +383,7 @@ export default function Categorias() {
           className={aba === TIPO_RECEITA ? styles["aba-ativa"] : ""}
           onClick={() => trocarAba(TIPO_RECEITA)}
         >
-          Receitas
+          {t("categorias.abaReceitas")}
         </button>
       </div>
 
