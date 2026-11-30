@@ -179,7 +179,7 @@ function ComoUsarWhatsApp() {
 
   const COMANDOS = [
     {
-      comando: "1",
+      comando: "0",
       descricao: t("whatsapp.comandos.encerrar"),
     },
     {
