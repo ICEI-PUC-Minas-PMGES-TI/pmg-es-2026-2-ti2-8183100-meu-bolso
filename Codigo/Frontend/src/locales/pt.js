@@ -716,6 +716,11 @@ export default {
     faltaGuardar: "Falta guardar {{valor}}",
     compromete: "Compromete",
     semImpacto: "Sem impacto",
+    //Horas de trabalho
+    custoHorasTitulo: "Custo em horas de trabalho",
+    custoHorasVazio: "Simule uma compra para ver quanto tempo ela custa.",
+    custoHorasSemOrcamento: "Defina um orçamento mensal na página de Gastos para ver o custo em horas.",
+    custoHorasTrabalho: "de trabalho, considerando {{horas}}h por mês",
   },
 
     // ===== Carteiras =====
@@ -910,6 +915,123 @@ export default {
       },
     },
   },
+
+
+  whatsapp: {
+    titulo: "Meu Bolso no WhatsApp",
+    subtitulo: "Registre gastos, receitas, metas e transferências conversando com o nosso bot, sem abrir o site.",
+    numeroBot: "Número do bot",
+    abrir: "Abrir no WhatsApp",
+
+    antesTitulo: "Antes de começar",
+    mesmoTelefoneTitulo: "Use o mesmo telefone do seu perfil",
+    mesmoTelefoneTexto: "O bot reconhece você pelo número. Ele precisa ser o mesmo cadastrado no seu perfil, com DDD.",
+    telefoneCadastrado: "Seu telefone cadastrado:",
+    paraTrocarTelefone: "Para trocar, use",
+    editarPerfil: "Editar perfil",
+    noMenuNome: "no menu do seu nome.",
+
+    contaTitulo: "Tenha uma conta bancária cadastrada",
+    contaTexto: "Todas as operações movimentam contas bancárias. Cadastre pelo menos uma na página",
+    carteiras: "Carteiras",
+    transferenciasTexto: "Para transferências, são necessárias duas.",
+
+    comoFunciona: "Como funciona",
+    chamarBot: "Chame o bot",
+    chamarBotTexto: "Envie a palavra de ativação para o número do Meu Bolso. Mensagens sem essa palavra são ignoradas.",
+    escolherOpcao: "Escolha a opção",
+    escolherOpcaoTexto: "Responda com o número da opção do menu (de 1 a 6).",
+    responderPerguntas: "Responda as perguntas",
+    responderPerguntasTexto: "O bot pergunta uma coisa por vez e mostra listas numeradas. É só responder com o número.",
+    confirmar: "Confirme",
+    confirmarTexto: "Antes de salvar, o bot mostra um resumo. Envie 1 para confirmar ou 2 para cancelar.",
+
+    opcoesTitulo: "O que dá para fazer",
+    opcao: "Opção",
+
+    opcoes: {
+      deposito: "Registrar depósito (receita)",
+      gasto: "Registrar gasto",
+      depositarMeta: "Depositar em uma meta",
+      retirarMeta: "Retirar de uma meta",
+      transferir: "Transferir entre contas",
+      saldos: "Ver saldos e metas",
+      valor: "Valor",
+      categoria: "Categoria",
+      descricao: "Descrição",
+      contaEntrada: "Conta onde entrou",
+      contaSaida: "Conta de onde saiu",
+      meta: "Meta",
+      contaDestino: "Conta de destino",
+      contaOrigem: "Conta de origem",
+      confirmacao: "Confirmação",
+      contaParaOndeVai: "Conta para onde vai",
+      resumoSaldos: "Mostra o saldo de cada conta e o progresso das metas",
+    },
+
+    exemploTitulo: "Exemplo: registrando um gasto",
+    exemploAria: "Conversa de exemplo com o bot",
+    exemploAviso: "Esta é uma conversa ilustrativa para demonstrar como o bot funciona.",
+exemploConversa: [
+  { de: "voce", texto: "{{palavra}}" },
+  {
+    de: "bot",
+    texto: "Olá! Eu sou o bot do Meu Bolso. 💰\nO que você deseja fazer?\n…\n2 - Registrar gasto\n…",
+  },
+  { de: "voce", texto: "2" },
+  { de: "bot", texto: "Qual o valor do gasto? (ex.: 25,90)" },
+  { de: "voce", texto: "25,90" },
+  {
+    de: "bot",
+    texto: "Qual a categoria?\n1 - Alimentação\n2 - Transporte\n…",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: 'Escreva uma descrição curta (ex.: Mercado do mês).\nOu envie - para usar "Alimentação".',
+  },
+  { de: "voce", texto: "Mercado" },
+  {
+    de: "bot",
+    texto: "De qual conta o dinheiro saiu?\n1 - Inter (saldo R$ 630,00)\n2 - Nubank (saldo R$ 291,00)",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: "Confirma o gasto?\n💸 Valor: R$ 25,90\n🏷️ Categoria: Alimentação\n📝 Descrição: Mercado\n🏦 Conta: Inter\n📅 Data: (hoje)\n\n1 - Confirmar\n2 - Cancelar",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: "✅ Gasto de R$ 25,90 registrado em Inter.",
+  },
+],
+
+    voce: "Você",
+    bot: "Bot",
+
+    comandosTitulo: "Comandos úteis",
+    comandos: {
+      encerrar: "Encerra a conversa a qualquer momento (também vale “sair” ou “cancelar”).",
+      menu: "Descarta a operação em andamento e mostra o menu de novo.",
+      cancelar: "Na tela de confirmação, cancela só aquela operação.",
+      descricao: "Na descrição, usa o nome da categoria escolhida.",
+    },
+
+    valoresTitulo: "Como escrever valores",
+    valoresTexto: "Todos estes formatos funcionam:",
+
+    bomSaber: "Bom saber",
+    avisos: [
+      "A data registrada é sempre a de hoje.",
+      "Depois de 10 minutos sem resposta, a operação em andamento é cancelada.",
+      "O bot entende só mensagens de texto. Áudios, fotos e figurinhas são ignorados.",
+      "Mensagens em grupos não são respondidas.",
+      "Cartões e dinheiro em espécie continuam sendo controlados pelo site.",
+      "Tudo o que você registra pelo WhatsApp aparece no site na hora.",
+    ],
+  },
+
 
   metas: {
     titulo: "Metas",

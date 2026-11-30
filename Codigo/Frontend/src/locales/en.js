@@ -713,6 +713,10 @@ export default {
     faltaGuardar: "{{valor}} left to save",
     compromete: "At risk",
     semImpacto: "No impact",
+    custoHorasTitulo: "Cost in working hours",
+    custoHorasVazio: "Simulate a purchase to see how much working time it costs.",
+    custoHorasSemOrcamento: "Set a monthly budget on the Expenses page to see the cost in working hours.",
+    custoHorasTrabalho: "of work, considering {{horas}}h per month",
   },
 
     // ===== Wallets =====
@@ -907,6 +911,122 @@ export default {
       },
     },
   },
+
+  
+  whatsapp: {
+    titulo: "My Wallet on WhatsApp",
+    subtitulo: "Track expenses, income, savings goals and transfers by chatting with our bot, without opening the website.",
+    numeroBot: "Bot number",
+    abrir: "Open WhatsApp",
+
+    antesTitulo: "Before you start",
+    mesmoTelefoneTitulo: "Use the same phone number as your profile",
+    mesmoTelefoneTexto: "The bot identifies you by your phone number. It must match the number registered in your profile, including the area code.",
+    telefoneCadastrado: "Your registered phone:",
+    paraTrocarTelefone: "To change it, select",
+    editarPerfil: "Edit profile",
+    noMenuNome: "from the menu under your name.",
+
+    contaTitulo: "Register a bank account",
+    contaTexto: "All operations involve bank accounts. Register at least one on the",
+    carteiras: "Wallets",
+    transferenciasTexto: "Two accounts are required for transfers.",
+
+    comoFunciona: "How it works",
+    chamarBot: "Contact the bot",
+    chamarBotTexto: "Send the activation keyword to the My Wallet number. Messages without this keyword are ignored.",
+    escolherOpcao: "Choose an option",
+    escolherOpcaoTexto: "Reply with the number of the menu option (from 1 to 6).",
+    responderPerguntas: "Answer the questions",
+    responderPerguntasTexto: "The bot asks one question at a time and displays numbered lists. Simply reply with the corresponding number.",
+    confirmar: "Confirm",
+    confirmarTexto: "Before saving, the bot displays a summary. Send 1 to confirm or 2 to cancel.",
+
+    opcoesTitulo: "What you can do",
+    opcao: "Option",
+
+    opcoes: {
+      deposito: "Register a deposit (income)",
+      gasto: "Register an expense",
+      depositarMeta: "Add money to a savings goal",
+      retirarMeta: "Withdraw money from a savings goal",
+      transferir: "Transfer between accounts",
+      saldos: "View balances and savings goals",
+      valor: "Amount",
+      categoria: "Category",
+      descricao: "Description",
+      contaEntrada: "Receiving account",
+      contaSaida: "Account to withdraw from",
+      meta: "Savings goal",
+      contaDestino: "Destination account",
+      contaOrigem: "Source account",
+      confirmacao: "Confirmation",
+      contaParaOndeVai: "Account to transfer to",
+      resumoSaldos: "Displays each account balance and the progress of your savings goals",
+    },
+
+    exemploTitulo: "Example: registering an expense",
+    exemploAria: "Example conversation with the bot",
+    exemploAviso: "This is an illustrative conversation showing how the bot works.",
+exemploConversa: [
+  { de: "voce", texto: "{{palavra}}" },
+  {
+    de: "bot",
+    texto: "Hello! I'm the My Wallet bot. 💰\nWhat would you like to do?\n…\n2 - Register an expense\n…",
+  },
+  { de: "voce", texto: "2" },
+  { de: "bot", texto: "What is the expense amount? (e.g., 25.90)" },
+  { de: "voce", texto: "25,90" },
+  {
+    de: "bot",
+    texto: "What is the category?\n1 - Food\n2 - Transportation\n…",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: 'Write a short description (e.g., Monthly groceries).\nOr send - to use "Food".',
+  },
+  { de: "voce", texto: "Groceries" },
+  {
+    de: "bot",
+    texto: "Which account was the money taken from?\n1 - Inter (balance R$ 630.00)\n2 - Nubank (balance R$ 291.00)",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: "Confirm the expense?\n💸 Amount: R$ 25.90\n🏷️ Category: Food\n📝 Description: Groceries\n🏦 Account: Inter\n📅 Date: (today)\n\n1 - Confirm\n2 - Cancel",
+  },
+  { de: "voce", texto: "1" },
+  {
+    de: "bot",
+    texto: "✅ Expense of R$ 25.90 registered in Inter.",
+  },
+],
+    voce: "You",
+    bot: "Bot",
+
+    comandosTitulo: "Useful commands",
+    comandos: {
+      encerrar: "Ends the conversation at any time (you can also type “sair” or “cancelar”).",
+      menu: "Cancels the current operation and displays the menu again.",
+      cancelar: "On the confirmation screen, cancels only that operation.",
+      descricao: "In the description field, uses the name of the selected category.",
+    },
+
+    valoresTitulo: "How to enter amounts",
+    valoresTexto: "All of these formats are supported:",
+
+    bomSaber: "Good to know",
+    avisos: [
+      "The recorded date is always today's date.",
+      "After 10 minutes without a response, the current operation is canceled.",
+      "The bot only understands text messages. Voice messages, photos and stickers are ignored.",
+      "Messages sent in groups do not receive replies.",
+      "Cards and cash are still managed through the website.",
+      "Everything you register through WhatsApp appears on the website immediately.",
+    ],
+  },
+
 
     metas: {
     titulo: "Goals",
