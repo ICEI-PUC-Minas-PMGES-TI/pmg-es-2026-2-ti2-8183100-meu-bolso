@@ -1,17 +1,11 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { X, Plus, ChevronRight } from "lucide-react";
 
 import { bancoDe, chaveDoBanco, BANCOS, FUNDO_LOGO } from "../../data/bancos";
 import { posicaoEfetiva, ORDEM_POSICAO } from "../../data/posicaoContas";
 import { formatarBRL } from "../../pages/Carteiras/carteirasMock";
 import styles from "./PainelContas.module.css";
-
-// Etiqueta da posição de destaque (ou nenhuma).
-const ROTULO_POSICAO = {
-  principal: "Principal",
-  secundaria: "Secundária",
-  terciaria: "Terciária",
-};
 
 /** Resolve a chave do banco: conta.banco válido, senão deduz do texto. */
 function chaveDaConta(conta) {
@@ -29,6 +23,7 @@ function chaveDaConta(conta) {
  *  - onFechar, onEditar(conta), onAdicionar
  */
 function PainelContas({ aberto, contas = [], onFechar, onEditar, onAdicionar }) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!aberto) return;
     const aoTeclar = (e) => {
@@ -59,15 +54,15 @@ function PainelContas({ aberto, contas = [], onFechar, onEditar, onAdicionar }) 
         className={`${styles.painel} ${aberto ? styles.painelAberto : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Todas as contas"
+        aria-label={t("carteirasContas.todas")}
       >
         <header className={styles.cabecalho}>
-          <strong className={styles.titulo}>Todas as contas</strong>
+          <strong className={styles.titulo}>{t("carteirasContas.todas")}</strong>
           <button
             className={styles.botaoFechar}
             type="button"
             onClick={onFechar}
-            aria-label="Fechar painel"
+            aria-label={t("carteirasDetalhes.fecharPainel")}
           >
             <X size={20} />
           </button>
@@ -75,12 +70,15 @@ function PainelContas({ aberto, contas = [], onFechar, onEditar, onAdicionar }) 
 
         <div className={styles.lista}>
           {contas.length === 0 ? (
-            <p className={styles.vazio}>Nenhuma conta cadastrada.</p>
+            <p className={styles.vazio}>{t("carteirasContas.nenhuma")}</p>
           ) : (
             contasOrdenadas.map((conta) => {
               const chave = chaveDaConta(conta);
               const banco = bancoDe(chave);
-              const rotulo = ROTULO_POSICAO[conta.posicaoEfetiva];
+              // Etiqueta da posição de destaque (ou nenhuma).
+              const rotulo = conta.posicaoEfetiva
+                ? t(`carteirasContas.${conta.posicaoEfetiva}`)
+                : null;
               const fundoLogo = chave ? FUNDO_LOGO[chave] : null;
               const estiloLogo = fundoLogo
                 ? {
@@ -132,7 +130,7 @@ function PainelContas({ aberto, contas = [], onFechar, onEditar, onAdicionar }) 
             onClick={onAdicionar}
           >
             <Plus size={16} />
-            Adicionar conta
+            {t("carteirasContas.adicionar")}
           </button>
         </div>
       </aside>

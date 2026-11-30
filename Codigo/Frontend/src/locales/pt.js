@@ -851,6 +851,66 @@ export default {
     erroLimite: "Informe um limite maior que zero",
   },
 
+    // ===== Assistente (Jarvis): interface e perguntas rápidas =====
+  // As respostas do Jarvis vêm prontas do back-end e não passam por aqui.
+  assistente: {
+    abaRapidas: "Perguntas rápidas",
+    abaChat: "Conversar com o Jarvis",
+    modoAssistente: "Modo do assistente",
+    subtitulo: "Seu assistente financeiro pessoal.",
+    subtitulo2: "Pergunte, explore e tome decisões melhores.",
+    carregandoPerguntas: "Carregando as perguntas...",
+    erroPerguntas: "Não foi possível carregar as perguntas.",
+    semPerguntas:
+      "Ainda não há perguntas disponíveis. Registre receitas e gastos, defina um orçamento ou crie uma meta para liberar perguntas.",
+    sugestoes: "Sugestões para começar",
+    calculadoComDados: "As respostas são calculadas com os seus dados.",
+    perguntar: "Perguntar",
+    conversaAria: "Conversa com o assistente",
+    vazioConversa: "Escolha uma das sugestões acima para começar a conversar com o Jarvis.",
+    calculando: "Calculando com os seus dados",
+    limparConversa: "Limpar conversa",
+    aviso: "Orientação educativa; não substitui um profissional.",
+    erroResponder: "Não foi possível responder agora.",
+    parametros: {
+      metaId: "Qual meta?",
+    },
+    perguntas: {
+      saldo_mes: {
+        rotulo: "Qual é o meu saldo deste mês?",
+        texto: "Qual é o meu saldo deste mês?",
+      },
+      orcamento_status: {
+        rotulo: "Estou dentro do orçamento?",
+        texto: "Estou dentro do orçamento?",
+      },
+      gasto_por_dia: {
+        rotulo: "Quanto posso gastar por dia?",
+        texto: "Quanto posso gastar por dia até o fim do mês?",
+      },
+      gastos_por_categoria: {
+        rotulo: "Onde gastei mais este mês?",
+        texto: "Onde gastei mais este mês?",
+      },
+      comparativo_mes: {
+        rotulo: "Como foi este mês comparado ao anterior?",
+        texto: "Como foi este mês comparado ao anterior?",
+      },
+      recorrencias: {
+        rotulo: "Quais gastos fixos saem todo mês?",
+        texto: "Quais gastos fixos saem todo mês?",
+      },
+      meta_faltante: {
+        rotulo: "Quanto falta para minha meta?",
+        texto: "Quanto falta para minha meta?",
+      },
+      metas_total_guardado: {
+        rotulo: "Quanto já guardei nas metas?",
+        texto: "Quanto já guardei nas metas?",
+      },
+    },
+  },
+
   erros: {
     conexao: "Não foi possível conectar ao servidor. Tente novamente.",
     generico: "Algo deu errado. Tente novamente.",

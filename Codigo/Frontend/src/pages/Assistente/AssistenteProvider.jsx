@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { assistenteApi, ApiError } from "../../service/Api";
+import i18n from "../../i18n";
+import { formatadorData } from "../../utils/localizacao";
 import { AssistenteContext } from "./AssistenteContext";
 
 // Mantém a conversa do assistente viva durante a navegação. Fica dentro da
@@ -11,10 +13,7 @@ const MAX_MENSAGENS = 50;
 
 // Hora atual no formato HH:mm (pt-BR).
 function horaAgora() {
-  return new Date().toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+return formatadorData({ hour: "2-digit", minute: "2-digit" }).format(new Date());
 }
 
 // Mantém só as últimas MAX_MENSAGENS mensagens.
@@ -86,7 +85,7 @@ function AssistenteProvider({ children }) {
           {
             id: proximoId.current++,
             de: "assistente",
-            texto: e.message || "Não foi possível responder agora.",
+            texto: e.message || i18n.t("assistente.erroResponder"),
             erro: true,
             horario: horaAgora(),
           },

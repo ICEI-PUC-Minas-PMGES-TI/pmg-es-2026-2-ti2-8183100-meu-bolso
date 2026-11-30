@@ -848,6 +848,66 @@ export default {
     erroLimite: "Enter a limit greater than zero",
   },
 
+    // ===== Assistant (Jarvis): interface and quick questions =====
+  // Jarvis's answers come ready-made from the back-end and don't go through here.
+  assistente: {
+    abaRapidas: "Quick questions",
+    abaChat: "Chat with Jarvis",
+    modoAssistente: "Assistant mode",
+    subtitulo: "Your personal financial assistant.",
+    subtitulo2: "Ask, explore and make better decisions.",
+    carregandoPerguntas: "Loading questions...",
+    erroPerguntas: "Could not load the questions.",
+    semPerguntas:
+      "There are no questions available yet. Record income and expenses, set a budget or create a goal to unlock questions.",
+    sugestoes: "Suggestions to get started",
+    calculadoComDados: "Answers are calculated from your own data.",
+    perguntar: "Ask",
+    conversaAria: "Conversation with the assistant",
+    vazioConversa: "Pick one of the suggestions above to start chatting with Jarvis.",
+    calculando: "Calculating with your data",
+    limparConversa: "Clear conversation",
+    aviso: "Educational guidance; it does not replace a professional.",
+    erroResponder: "Could not answer right now.",
+    parametros: {
+      metaId: "Which goal?",
+    },
+    perguntas: {
+      saldo_mes: {
+        rotulo: "What is my balance this month?",
+        texto: "What is my balance this month?",
+      },
+      orcamento_status: {
+        rotulo: "Am I within my budget?",
+        texto: "Am I within my budget?",
+      },
+      gasto_por_dia: {
+        rotulo: "How much can I spend per day?",
+        texto: "How much can I spend per day until the end of the month?",
+      },
+      gastos_por_categoria: {
+        rotulo: "Where did I spend the most this month?",
+        texto: "Where did I spend the most this month?",
+      },
+      comparativo_mes: {
+        rotulo: "How was this month compared to the last one?",
+        texto: "How was this month compared to the last one?",
+      },
+      recorrencias: {
+        rotulo: "Which fixed expenses recur every month?",
+        texto: "Which fixed expenses recur every month?",
+      },
+      meta_faltante: {
+        rotulo: "How much is left for my goal?",
+        texto: "How much is left for my goal?",
+      },
+      metas_total_guardado: {
+        rotulo: "How much have I saved toward my goals?",
+        texto: "How much have I saved toward my goals?",
+      },
+    },
+  },
+
   erros: {
     conexao: "Could not connect to the server. Please try again.",
     generico: "Something went wrong. Please try again.",

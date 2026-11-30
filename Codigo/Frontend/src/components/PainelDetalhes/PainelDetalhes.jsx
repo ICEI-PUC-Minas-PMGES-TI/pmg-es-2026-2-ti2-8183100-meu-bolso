@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { X, MoreVertical, Pencil, Trash2, ArrowRight } from "lucide-react";
 import CarteiraVisual from "../CarteiraVisual/CarteiraVisual";
 import { formatarBRL } from "../../pages/Carteiras/carteirasMock";
@@ -24,6 +25,7 @@ function PainelDetalhes({
   onEditar,
   onExcluir,
 }) {
+  const { t } = useTranslation();
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
 
@@ -51,7 +53,11 @@ function PainelDetalhes({
         className={`${styles.painel} ${aberto ? styles.painelAberto : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label={item ? `Detalhes de ${item.apelido}` : "Detalhes"}
+        aria-label={
+          item
+            ? t("carteirasDetalhes.detalhesDe", { nome: item.apelido })
+            : t("carteirasDetalhes.detalhes")
+        }
       >
         {item && (
           <>
@@ -61,7 +67,7 @@ function PainelDetalhes({
                 className={styles.botaoFechar}
                 type="button"
                 onClick={onFechar}
-                aria-label="Fechar painel"
+                aria-label={t("carteirasDetalhes.fecharPainel")}
               >
                 <X size={20} />
               </button>
@@ -79,7 +85,7 @@ function PainelDetalhes({
                     className={styles.botaoMenu}
                     type="button"
                     onClick={() => setMenuAberto((v) => !v)}
-                    aria-label="Ações"
+                    aria-label={t("carteirasDetalhes.acoes")}
                   >
                     <MoreVertical size={20} />
                   </button>
@@ -94,7 +100,7 @@ function PainelDetalhes({
                         }}
                       >
                         <Pencil size={16} />
-                        Editar
+                        {t("comum.editar")}
                       </button>
                       <button
                         type="button"
@@ -105,7 +111,7 @@ function PainelDetalhes({
                         }}
                       >
                         <Trash2 size={16} />
-                        Excluir
+                        {t("comum.excluir")}
                       </button>
                     </div>
                   )}
@@ -139,12 +145,12 @@ function PainelDetalhes({
             {/* Movimentações recentes */}
             <section className={styles.movimentacoes}>
               <div className={styles.movTopo}>
-                <h3>Movimentações recentes</h3>
+                <h3>{t("carteirasDetalhes.movRecentes")}</h3>
               </div>
 
               {movimentacoes.length === 0 ? (
                 <p className={styles.vazio}>
-                  Nenhuma movimentação registrada ainda.
+                  {t("carteirasDetalhes.nenhumaMov")}
                 </p>
               ) : (
                 <ul className={styles.listaMov}>
@@ -176,7 +182,7 @@ function PainelDetalhes({
                 type="button"
                 onClick={onVerMovimentacoes}
               >
-                Ver todas as movimentações
+                {t("carteirasDetalhes.verTodasMov")}
                 <ArrowRight size={16} />
               </button>
             </section>
@@ -194,12 +200,14 @@ function PainelDetalhes({
             className={styles.confirmModal}
             role="dialog"
             aria-modal="true"
-            aria-label="Excluir cartão"
+            aria-label={t("carteirasDetalhes.excluirAria")}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className={styles.confirmTitulo}>Excluir cartão?</h3>
+            <h3 className={styles.confirmTitulo}>
+              {t("carteirasDetalhes.excluirTitulo")}
+            </h3>
             <p className={styles.confirmTexto}>
-              Esta ação não pode ser desfeita.
+              {t("carteirasDetalhes.irreversivel")}
             </p>
             <div className={styles.confirmAcoes}>
               <button
@@ -207,7 +215,7 @@ function PainelDetalhes({
                 className={styles.confirmCancelar}
                 onClick={() => setConfirmarExclusao(false)}
               >
-                Cancelar
+                {t("comum.cancelar")}
               </button>
               <button
                 type="button"
@@ -217,7 +225,7 @@ function PainelDetalhes({
                   onExcluir?.();
                 }}
               >
-                Excluir
+                {t("comum.excluir")}
               </button>
             </div>
           </div>
@@ -229,15 +237,16 @@ function PainelDetalhes({
 
 /** Resumo financeiro específico por tipo de item. */
 function ResumoPorTipo({ item, contaAssociada }) {
+  const { t } = useTranslation();
   if (item.tipo === "conta") {
     return (
-      <Linha rotulo="Saldo registrado" valor={formatarBRL(item.saldo)} destaque />
+      <Linha rotulo={t("carteirasDetalhes.saldoRegistrado")} valor={formatarBRL(item.saldo)} destaque />
     );
   }
 
   if (item.tipo === "dinheiro") {
     return (
-      <Linha rotulo="Saldo registrado" valor={formatarBRL(item.saldo)} destaque />
+      <Linha rotulo={t("carteirasDetalhes.saldoRegistrado")} valor={formatarBRL(item.saldo)} destaque />
     );
   }
 
@@ -246,15 +255,15 @@ function ResumoPorTipo({ item, contaAssociada }) {
     if (item.subtipo === "credito") {
       return (
         <>
-          <Linha rotulo="Tipo" valor="Cartão de crédito" />
+          <Linha rotulo={t("carteirasDetalhes.tipo")} valor={t("carteirasDetalhes.cartaoCredito")} />
           {item.faturaAtual != null ? (
-            <Linha rotulo="Fatura atual" valor={formatarBRL(item.faturaAtual)} destaque />
+            <Linha rotulo={t("carteirasDetalhes.faturaAtual")} valor={formatarBRL(item.faturaAtual)} destaque />
           ) : null}
           {item.limite != null ? (
-            <Linha rotulo="Limite" valor={formatarBRL(item.limite)} />
+            <Linha rotulo={t("carteirasDetalhes.limite")} valor={formatarBRL(item.limite)} />
           ) : null}
           {contaAssociada ? (
-            <Linha rotulo="Conta associada" valor={contaAssociada.apelido} />
+            <Linha rotulo={t("carteirasDetalhes.contaAssociada")} valor={contaAssociada.apelido} />
           ) : null}
         </>
       );
@@ -263,9 +272,9 @@ function ResumoPorTipo({ item, contaAssociada }) {
     // débito
     return (
       <>
-        <Linha rotulo="Tipo" valor="Cartão de débito" />
+        <Linha rotulo={t("carteirasDetalhes.tipo")} valor={t("carteirasDetalhes.cartaoDebito")} />
         {contaAssociada ? (
-          <Linha rotulo="Conta associada" valor={contaAssociada.apelido} />
+          <Linha rotulo={t("carteirasDetalhes.contaAssociada")} valor={contaAssociada.apelido} />
         ) : null}
       </>
     );
