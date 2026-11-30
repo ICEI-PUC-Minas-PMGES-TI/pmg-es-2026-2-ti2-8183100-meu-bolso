@@ -1,6 +1,6 @@
 // Mapa central de bancos (nome + cor) e helpers de apresentação.
 // Logos servidas da raiz pública: "/bancos/<chave>.png".
-
+import i18n from "../i18n";
 export const BANCOS = {
   nubank: ["Nubank", "#8A05BE"],
   inter: ["Banco Inter", "#FF7A00"],
