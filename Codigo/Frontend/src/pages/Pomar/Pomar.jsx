@@ -6,7 +6,7 @@ import { CheckCircle2, Trophy } from "lucide-react";
 import styles from "./Pomar.module.css";
 import { listarMetas, listarConquistas } from "../../service/Api";
 import { ehReserva } from "../../components/ReservaEmergencia/reserva";
-import { formatadorNumero } from "../../utils/localizacao";
+import { formatadorNumero, formatadorData } from "../../utils/localizacao";
 
 // ============================================================
 // MEU POMAR (/pomar)
@@ -88,6 +88,19 @@ function formatarMoeda(valor) {
   );
 }
 
+// Formata uma data (Instant UTC "....Z" ou "AAAA-MM-DD") para dd/mm/aaaa no
+// fuso/idioma atual. Ausente ou inválida devolve null (a linha some).
+function formatarData(valor) {
+  if (!valor) return null;
+  const texto = String(valor);
+  const soData = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const data = soData
+    ? new Date(Number(soData[1]), Number(soData[2]) - 1, Number(soData[3]))
+    : new Date(texto);
+  if (Number.isNaN(data.getTime())) return null;
+  return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(data);
+}
+
 function Pomar() {
   const { t } = useTranslation();
 
@@ -123,6 +136,8 @@ function Pomar() {
             cor: corDaMeta(meta),
             valorAtual: meta.valorAtual,
             alvo,
+            criadaEm: meta.criadaEm, // início da meta
+            concluidaEm: meta.concluidaEm, // quando foi concluída
           };
         });
 
@@ -142,6 +157,8 @@ function Pomar() {
             cor: corDaMeta(c),
             valorAtual: c.valor,
             alvo: c.valor,
+            criadaEm: c.criadaEm, // início da meta
+            concluidaEm: c.concluidaEm, // quando virou conquista
           }));
 
         if (ativo) setItens([...itensMeta, ...itensConquista]);
@@ -227,10 +244,23 @@ function Pomar() {
                 </div>
 
                 {item.concluida ? (
-                  <p className={`${styles.concluida} ${trofeu ? styles.concluidaTrofeu : ""}`}>
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    {t("pomar.concluida")}
-                  </p>
+                  <>
+                    <p className={`${styles.concluida} ${trofeu ? styles.concluidaTrofeu : ""}`}>
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      {t("pomar.concluida")}
+                    </p>
+                    {/* Meta concluída (verde ou troféu): início e conclusão. */}
+                    {formatarData(item.criadaEm) && (
+                      <span className="texto-secundario texto-pequeno">
+                        {t("pomar.criadaEm", { data: formatarData(item.criadaEm) })}
+                      </span>
+                    )}
+                    {formatarData(item.concluidaEm) && (
+                      <span className="texto-secundario texto-pequeno">
+                        {t("pomar.concluidaEm", { data: formatarData(item.concluidaEm) })}
+                      </span>
+                    )}
+                  </>
                 ) : item.reserva && !(Number(item.alvo) > 0) ? (
                   <p className="texto-secundario texto-pequeno">
                     {t("pomar.reservaSemMinimo", {
