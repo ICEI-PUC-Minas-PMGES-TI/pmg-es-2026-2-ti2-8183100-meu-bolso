@@ -249,7 +249,7 @@ public class MetaService {
                 Gasto gasto = new Gasto(
                     usuarioId,
                     "Meta: " + meta.getNome(),
-                    "Outros",
+                    CategoriaService.CATEGORIA_METAS,
                     "Dinheiro",
                     data,
                     guardado,

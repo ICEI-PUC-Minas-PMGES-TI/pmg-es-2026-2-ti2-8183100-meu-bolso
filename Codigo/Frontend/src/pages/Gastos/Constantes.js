@@ -6,6 +6,7 @@
     GraduationCap,
     HeartPulse,
     Clapperboard,
+    Target,
     Ellipsis,
     } from "lucide-react";
 
@@ -17,6 +18,7 @@
     "Educação",
     "Saúde",
     "Assinaturas",
+    "Metas",
     "Outros",
     ];
 
@@ -28,6 +30,7 @@
     Educação: GraduationCap,
     Saúde: HeartPulse,
     Assinaturas: Clapperboard,
+    Metas: Target,
     Outros: Ellipsis,
     };
 

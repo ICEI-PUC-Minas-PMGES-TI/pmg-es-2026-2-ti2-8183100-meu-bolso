@@ -25,6 +25,11 @@ public class CategoriaService {
     public static final String TIPO_RECEITA = "receita";
 
     // Padrões de gasto: {nome, icone}. Ícone = nome do componente lucide-react.
+    // Nome da categoria padrão usada quando uma meta é excluída e registrada
+    // como gasto (ver MetaService.excluirComDestino).
+    public static final String CATEGORIA_METAS = "Metas";
+
+    // Padrões de gasto: {nome, icone}. Ícone = nome do componente lucide-react.
     private static final String[][] PADRAO_GASTO = {
         {"Alimentação", "Utensils"},
         {"Transporte", "CarFront"},
@@ -33,6 +38,7 @@ public class CategoriaService {
         {"Educação", "GraduationCap"},
         {"Saúde", "HeartPulse"},
         {"Assinaturas", "Clapperboard"},
+        {CATEGORIA_METAS, "Target"},
         {"Outros", "Ellipsis"},
     };
 
