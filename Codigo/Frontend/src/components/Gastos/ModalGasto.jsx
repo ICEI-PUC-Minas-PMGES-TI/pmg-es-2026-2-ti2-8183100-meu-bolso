@@ -141,17 +141,10 @@
     function validar() {
         const novosErros = {};
 
-<<<<<<< HEAD
         if (!form.descricao.trim()) novosErros.descricao = t("lancamento.informeDescricao");
         if (!form.categoria) novosErros.categoria = t("lancamento.selecioneCategoria");
         if (!form.carteiraId) novosErros.carteira = t("lancamento.selecioneCarteira");
         if (!form.data) novosErros.data = t("lancamento.informeData");
-=======
-        if (!form.descricao.trim()) novosErros.descricao = "Informe a descrição.";
-        if (!form.categoria) novosErros.categoria = "Selecione a categoria.";
-        if (!form.carteiraId) novosErros.carteira = "Selecione o método de pagamento.";
-        if (!form.data) novosErros.data = "Informe a data.";
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
 
         const valorNumerico = converterValor(form.valor);
 
@@ -250,11 +243,7 @@
 
             <div className="form-group">
             <label className="form-label" htmlFor="gasto-carteira">
-<<<<<<< HEAD
                 {t("lancamento.carteira")}
-=======
-                Método de pagamento
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
             </label>
             <SeletorOpcoes
                 id="gasto-carteira"
@@ -274,12 +263,7 @@
             />
             {semCarteiras && (
                 <span className={styles["gastos-erro-campo"]}>
-<<<<<<< HEAD
                 {t("lancamento.contaObrigatoriaGasto")}
-=======
-                Cadastre uma forma de pagamento na Carteira antes de registrar
-                gastos.
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
                 </span>
             )}
             {erros.carteira && (

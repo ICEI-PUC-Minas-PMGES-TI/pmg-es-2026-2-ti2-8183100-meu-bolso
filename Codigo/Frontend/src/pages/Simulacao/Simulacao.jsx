@@ -29,14 +29,9 @@ const FORM_INICIAL = {
 };
 
 function Simulacao() {
-<<<<<<< HEAD
   const { t } = useTranslation();
 
-  const { carteiras, metas, carregando, erro } = useDadosSimulacao();
-=======
-  const { carteiras, metas, orcamentoMensal, carregando, erro } =
-    useDadosSimulacao();
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
+  const { carteiras, metas, orcamentoMensal, carregando, erro } = useDadosSimulacao();
 
   const [form, setForm] = useState(FORM_INICIAL);
   const [erros, setErros] = useState({});

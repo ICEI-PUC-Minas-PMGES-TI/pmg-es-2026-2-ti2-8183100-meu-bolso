@@ -232,17 +232,9 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   function renderConteudo() {
     if (carregando) {
       return (
-<<<<<<< HEAD
         <div className={`card ${styles.estado}`}>
           <p className="texto-secundario">{t("dashboard.carregandoEvolucao")}</p>
         </div>
-=======
-        <div
-          className={`card ${styles.card} skeleton`}
-          style={{ height: 320 }}
-          aria-busy="true"
-        />
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
       );
     }
 
@@ -308,24 +300,9 @@ function EvolucaoFinanceira({ mostrarResumo = false, lateral = null, abaixo = nu
   }
 
   return (
-<<<<<<< HEAD
     <section className={styles.evolucao} aria-label={t("dashboard.evolucaoAria")}>
       {mostrarResumo && !carregando && !erro && (
         <CardsResumo resumo={resumo} />
-=======
-    <section className={styles.evolucao} aria-label="Evolução financeira">
-      {/* Resumo: cards skeleton enquanto carrega (sem colapsar o layout). */}
-      {mostrarResumo && !erro && (
-        carregando ? (
-          <div className="grid grid-3" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="card skeleton" style={{ height: 96 }} />
-            ))}
-          </div>
-        ) : (
-          <CardsResumo resumo={resumo} />
-        )
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
       )}
 
       {/* Com `lateral`: duas colunas (lateral | evolução) — mantidas também

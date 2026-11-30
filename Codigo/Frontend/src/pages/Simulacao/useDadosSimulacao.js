@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 
-<<<<<<< HEAD
 import i18n from "../../i18n";
-import { listarMetas } from "../../service/Api";
-=======
 import { listarMetas, gastosApi } from "../../service/Api";
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
 import { listarCarteirasComSaldo } from "../../service/carteirasStorage";
 
 // Carrega os dados que a simulação usa: saldo das carteiras, metas e o
@@ -46,10 +42,5 @@ export function useDadosSimulacao() {
     };
   }, []);
 
-<<<<<<< HEAD
-  return { carteiras, metas, carregando, erro };
-}
-=======
   return { carteiras, metas, orcamentoMensal, carregando, erro };
 }
->>>>>>> 8422118af854061fc0cce073369359fe266b3310

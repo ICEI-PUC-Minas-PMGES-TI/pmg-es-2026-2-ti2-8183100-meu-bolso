@@ -64,12 +64,7 @@ function normalizarListaDinheiro(lista) {
 }
 
 function Carteiras() {
-<<<<<<< HEAD
   const { t } = useTranslation();
-=======
-  const navigate = useNavigate();
-
->>>>>>> 8422118af854061fc0cce073369359fe266b3310
   const [itemSelecionado, setItemSelecionado] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [painelContasAberto, setPainelContasAberto] = useState(false);
