@@ -43,8 +43,18 @@ for (const cor of Object.keys(COR_IMAGENS)) {
     .map((i) => i.url);
 }
 
-const CORES_VALIDAS = new Set(["rosa", "branca", "amarela", "verde"]);
+const CORES = ["rosa", "branca", "amarela", "verde"];
+const CORES_VALIDAS = new Set(CORES);
 const COR_PADRAO = "rosa";
+
+// Cor automática e ESTÁVEL a partir de um identificador (hash simples). A mesma
+// meta recebe sempre a mesma cor, independente da ordem na grade.
+function corAutomatica(id) {
+  const texto = String(id ?? "");
+  let soma = 0;
+  for (let i = 0; i < texto.length; i++) soma = (soma + texto.charCodeAt(i)) % 997;
+  return CORES[soma % CORES.length];
+}
 
 // Progresso em % inteiro (piso), limitado a 0–100. Para objetivo usa valorAlvo;
 // para reserva usa valorMinimo. Alvo ausente/zero = 0%.
@@ -77,9 +87,13 @@ function imagemPara(pct, cor) {
   return imagens[estagioPara(pct)];
 }
 
-function corDaMeta(meta) {
+// Cor da árvore no pomar. Se o usuário escolheu uma cor diferente do padrão,
+// respeita a escolha; caso contrário (padrão/ausente), varia por meta com uma
+// cor automática estável derivada do id. `id` identifica a meta/conquista.
+function corDaMeta(meta, id) {
   const cor = meta?.corArvore;
-  return CORES_VALIDAS.has(cor) ? cor : COR_PADRAO;
+  if (CORES_VALIDAS.has(cor) && cor !== COR_PADRAO) return cor; // escolha do usuário
+  return corAutomatica(id);
 }
 
 function formatarMoeda(valor) {
@@ -133,7 +147,7 @@ function Pomar() {
             reserva,
             concluida: Boolean(meta.concluidaEm),
             pct: progressoDaMeta(meta),
-            cor: corDaMeta(meta),
+            cor: corDaMeta(meta, meta.id ?? meta._id),
             valorAtual: meta.valorAtual,
             alvo,
             criadaEm: meta.criadaEm, // início da meta
@@ -154,7 +168,7 @@ function Pomar() {
             reserva: false,
             concluida: true,
             pct: 100, // troféu: sempre floração plena
-            cor: corDaMeta(c),
+            cor: corDaMeta(c, c.metaId),
             valorAtual: c.valor,
             alvo: c.valor,
             criadaEm: c.criadaEm, // início da meta
