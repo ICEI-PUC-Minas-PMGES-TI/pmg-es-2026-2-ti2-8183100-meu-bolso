@@ -280,6 +280,8 @@ function normalizarReceita(receita) {
     valor: Number(receita.valor),
     comentario: receita.comentario ?? "",
     recorrenciaId: receita.recorrenciaId ?? undefined,
+    // Receitas sem o campo (dados antigos/localStorage) contam nos totais.
+    contabil: receita.contabil !== false,
   };
 }
 

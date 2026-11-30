@@ -39,6 +39,13 @@ public class Receita {
     // Id da forma de recebimento (conta/dinheiro) na carteira.
     private String carteiraId;
 
+    // Se a receita entra nos totais de Entradas/Saldo do mês. Receitas normais
+    // contam (true). A devolução de dinheiro ao excluir uma meta é gravada como
+    // receita só para aparecer no extrato da conta, mas NÃO é dinheiro novo:
+    // vem como false para ficar fora dos totais. Documentos antigos sem o campo
+    // (null) são tratados como contábeis — ver contabilEfetivo().
+    private Boolean contabil;
+
     public Receita() {}
 
     public Receita(String usuarioId, String descricao, String categoria, String carteira,
@@ -75,4 +82,10 @@ public class Receita {
 
     public String getCarteiraId() { return carteiraId; }
     public void setCarteiraId(String carteiraId) { this.carteiraId = carteiraId; }
+
+    public Boolean getContabil() { return contabil; }
+    public void setContabil(Boolean contabil) { this.contabil = contabil; }
+
+    /** Documentos antigos sem o campo (null) contam nos totais. */
+    public boolean contabilEfetivo() { return contabil == null || contabil; }
 }

@@ -238,6 +238,9 @@ public class MetaService {
                     "Dinheiro devolvido ao excluir a meta",
                     null);
                 receita.setCarteiraId(carteiraId);
+                // Devolução não é dinheiro novo: aparece no extrato da conta,
+                // mas fica fora dos totais de Entradas/Saldo do mês.
+                receita.setContabil(false);
                 receitaRepository.save(receita);
             } else {
                 // Registra como gasto, sem mexer em conta (o valor já saíra da

@@ -34,7 +34,11 @@ public final class ReceitaDtos {
         @Size(max = 100) String carteiraId
     ) {}
 
-    /** Dados que a API devolve para cada receita. */
+    /**
+     * Dados que a API devolve para cada receita. `contabil` indica se ela
+     * entra nos totais de Entradas/Saldo do mês (receitas normais: true; a
+     * devolução de dinheiro ao excluir uma meta: false).
+     */
     public record ReceitaResponse(
         String id,
         String descricao,
@@ -44,7 +48,8 @@ public final class ReceitaDtos {
         BigDecimal valor,
         String comentario,
         String recorrenciaId,
-        String carteiraId
+        String carteiraId,
+        boolean contabil
     ) {}
 
     /** Corpo do PATCH de comentário. */

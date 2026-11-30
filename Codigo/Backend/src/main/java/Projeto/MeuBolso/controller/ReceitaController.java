@@ -317,7 +317,8 @@ public class ReceitaController {
             r.getValor(),
             r.getComentario(),
             r.getRecorrenciaId(),
-            r.getCarteiraId()
+            r.getCarteiraId(),
+            r.contabilEfetivo()
         );
     }
 

@@ -168,11 +168,16 @@ function arredondar(valor) {
    ======================================== */
 
 export function calcularResumo(receitasDoMes, mesChave, hoje = hojeISO()) {
+  // A devolução de dinheiro ao excluir uma meta é gravada como receita só para
+  // aparecer no extrato da conta (contabil=false). Ela não é renda nova, então
+  // fica fora dos totais e estatísticas de Entradas.
+  const contabeis = receitasDoMes.filter((receita) => receita.contabil !== false);
+
   const total = arredondar(
-    receitasDoMes.reduce((soma, receita) => soma + receita.valor, 0),
+    contabeis.reduce((soma, receita) => soma + receita.valor, 0),
   );
 
-  const maior = receitasDoMes.reduce(
+  const maior = contabeis.reduce(
     (atual, receita) => (!atual || receita.valor > atual.valor ? receita : atual),
     null,
   );
@@ -183,12 +188,12 @@ export function calcularResumo(receitasDoMes, mesChave, hoje = hojeISO()) {
 
   return {
     total,
-    quantidade: receitasDoMes.length,
+    quantidade: contabeis.length,
     maior,
     diasBase,
     ehMesAtual,
     mediaDiaria: arredondar(total / diasBase),
-    ticketMedio: receitasDoMes.length ? arredondar(total / receitasDoMes.length) : 0,
+    ticketMedio: contabeis.length ? arredondar(total / contabeis.length) : 0,
   };
 }
 

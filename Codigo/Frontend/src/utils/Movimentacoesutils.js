@@ -45,8 +45,13 @@ export function ordenarMovimentacoes(lista, ordenacao) {
   return ordenarGastos(lista, ordenacao);
 }
 
-/** Receita soma, gasto subtrai. */
+/**
+ * Receita soma, gasto subtrai. A devolução de meta (receita com contabil=false)
+ * aparece na lista mas não entra no saldo: é só o dinheiro voltando ao bolso,
+ * não uma entrada nova.
+ */
 export function valorComSinal(item) {
+  if (item.tipo === TIPO_RECEITA && item.contabil === false) return 0;
   return item.tipo === TIPO_RECEITA ? item.valor : -item.valor;
 }
 
@@ -54,13 +59,16 @@ export function somarComSinal(lista) {
   return Math.round(lista.reduce((soma, item) => soma + valorComSinal(item), 0) * 100) / 100;
 }
 
-/** Soma separada de entradas e saídas de uma lista. */
+/** Soma separada de entradas e saídas de uma lista (ignora receitas não contábeis). */
 export function totaisPorTipo(lista) {
   let entradas = 0;
   let saidas = 0;
   for (const item of lista) {
-    if (item.tipo === TIPO_RECEITA) entradas += item.valor;
-    else saidas += item.valor;
+    if (item.tipo === TIPO_RECEITA) {
+      if (item.contabil !== false) entradas += item.valor;
+    } else {
+      saidas += item.valor;
+    }
   }
   return {
     entradas: Math.round(entradas * 100) / 100,
