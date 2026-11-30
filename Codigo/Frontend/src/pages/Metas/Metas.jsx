@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Plus,
   Target,
@@ -20,7 +21,13 @@ import PainelDetalhesMeta from "../../components/PainelDetalhesMeta/PainelDetalh
 import CardReserva from "../../components/ReservaEmergencia/CardReserva";
 import ConviteReserva from "../../components/ReservaEmergencia/ConviteReserva";
 import ModalReserva from "../../components/ReservaEmergencia/ModalReserva";
-import { ehReserva, textoCobertura } from "../../components/ReservaEmergencia/reserva";
+import {
+  ehReserva,
+  formatarMoeda,
+  textoCobertura,
+} from "../../components/ReservaEmergencia/reserva";
+import i18n from "../../i18n";
+import { dataCompleta } from "../../utils/DatasMeta";
 import {
   listarMetas,
   criarMeta,
@@ -77,44 +84,17 @@ function normalizarMeta(meta) {
   return { ...meta, _id: meta.id ?? meta._id };
 }
 
-// Data curta no padrão "05 out" a partir de um Date ou string ISO.
-function dataCurta(d = new Date()) {
-  const data = d instanceof Date ? d : new Date(d);
-  return data
-    .toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
-    .replace(".", "");
-}
-
 // Converte uma movimentação vinda do back-end para o formato que o
-// PainelDetalhesMeta espera (descricao, categoria, data curta, entrada).
+// PainelDetalhesMeta espera. Título e data ficam "crus": o painel traduz o
+// rótulo (Depósito/Retirada) e formata a data ao exibir, no idioma atual.
 function movParaPainel(mov) {
-  const ehDeposito = mov.tipo === "deposito";
   return {
     id: mov.id,
-    descricao: mov.titulo || (ehDeposito ? "Depósito" : "Retirada"),
-    categoria: ehDeposito ? "Depósito" : "Retirada",
-    data: dataCurta(mov.data),
+    descricao: mov.titulo || "",
+    data: mov.data,
     valor: Number(mov.valor ?? 0),
-    entrada: ehDeposito,
+    entrada: mov.tipo === "deposito",
   };
-}
-
-// Data por extenso curta "dd/mm/aaaa" a partir de um Date ou string ISO.
-function dataCompleta(d) {
-  const data = d instanceof Date ? d : new Date(d);
-  return data.toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-// Formata um número como moeda brasileira (R$).
-function formatarMoeda(valor) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valor ?? 0);
 }
 
 // Calcula o percentual de progresso (0 a 100) de uma meta.
@@ -125,6 +105,8 @@ function calcularProgresso(valorAtual, valorAlvo) {
 }
 
 function Metas() {
+  const { t } = useTranslation();
+
   // Metas vindas do back-end. Começa vazio e é preenchido no carregamento.
   const [metas, setMetas] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -199,7 +181,7 @@ function Metas() {
   useEffect(() => {
     const timers = timersConclusao.current;
     return () => {
-      timers.forEach((t) => clearTimeout(t));
+      timers.forEach((timer) => clearTimeout(timer));
       timers.clear();
     };
   }, []);
@@ -212,7 +194,8 @@ function Metas() {
         const lista = await listarMetas();
         if (ativo) setMetas(lista.map(normalizarMeta));
       } catch (e) {
-        if (ativo) setErroCarregar(e.message || "Não foi possível carregar as metas.");
+        // i18n.t (e não t) para o efeito não depender do idioma.
+        if (ativo) setErroCarregar(e.message || i18n.t("metas.erroCarregar"));
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -226,6 +209,10 @@ function Metas() {
   // metaEmEdicao preenchida -> modo edição.
   const [modalAberto, setModalAberto] = useState(false);
   const [metaEmEdicao, setMetaEmEdicao] = useState(null);
+
+  // Modal da reserva de emergência: null = fechado; { reserva: null } =
+  // configuração; { reserva } = edição.
+  const [modalReserva, setModalReserva] = useState(null);
 
   // Abre o modal em branco (criação).
   function abrirCriacao() {
@@ -243,10 +230,6 @@ function Metas() {
     setMetaEmEdicao(meta);
     setModalAberto(true);
   }
-
-  // Modal da reserva de emergência: null = fechado; { reserva: null } =
-  // configuração; { reserva } = edição.
-  const [modalReserva, setModalReserva] = useState(null);
 
   // Cria ou atualiza a reserva. Erros sobem para o modal mostrar.
   async function salvarReserva(corpo) {
@@ -298,7 +281,7 @@ function Metas() {
       );
       setMetaParabens(null);
     } catch (e) {
-      alert(e.message || "Não foi possível concluir a meta.");
+      alert(e.message || t("metas.erroConcluir"));
     } finally {
       setConcluindoMeta(false);
     }
@@ -331,14 +314,13 @@ function Metas() {
       const depois = Number(meta.valorAtual ?? 0) - Number(valor ?? 0);
       if (minimo > 0 && depois < minimo) {
         const cobertura = textoCobertura(depois, meta.custoMensal);
+        const detalhe = cobertura
+          ? t("metas.retiradaCobre", { cobertura })
+          : depois <= 0
+          ? t("metas.retiradaVazia")
+          : "";
         const continuar = window.confirm(
-          `Depois desta retirada sua reserva fica abaixo do mínimo (${formatarMoeda(minimo)})` +
-            (cobertura
-              ? ` e só cobre ${cobertura} de gastos`
-              : depois <= 0
-              ? " e fica vazia"
-              : "") +
-            ".\n\nContinuar mesmo assim?"
+          t("metas.confirmarRetirada", { minimo: formatarMoeda(minimo), detalhe })
         );
         if (!continuar) return;
       }
@@ -348,7 +330,7 @@ function Metas() {
     try {
       resposta = await movimentarMeta(meta._id, { tipo, valor, titulo, carteiraId });
     } catch (e) {
-      alert(e.message || "Não foi possível registrar a movimentação.");
+      alert(e.message || t("metas.erroMovimentar"));
       return;
     }
 
@@ -404,7 +386,9 @@ function Metas() {
   async function salvarMeta(meta) {
     try {
       if (meta._id) {
-        const atualizada = normalizarMeta(await atualizarMeta(meta._id, corpoParaApi(meta)));
+        const atualizada = normalizarMeta(
+          await atualizarMeta(meta._id, corpoParaApi(meta))
+        );
         setMetas((lista) =>
           lista.map((m) => (m._id === meta._id ? atualizada : m))
         );
@@ -417,7 +401,7 @@ function Metas() {
       }
     } catch (e) {
       // Mantém simples por enquanto: avisa o usuário sem derrubar a tela.
-      alert(e.message || "Não foi possível salvar a meta.");
+      alert(e.message || t("metas.erroSalvar"));
     }
   }
 
@@ -449,7 +433,7 @@ function Metas() {
     try {
       await excluirMetaApi(meta._id);
     } catch (e) {
-      alert(e.message || "Não foi possível excluir a meta.");
+      alert(e.message || t("metas.erroExcluir"));
       return;
     }
     removerMetaDoEstado(meta._id);
@@ -466,7 +450,7 @@ function Metas() {
       removerMetaDoEstado(metaParaExcluir._id);
       setMetaParaExcluir(null);
     } catch (e) {
-      alert(e.message || "Não foi possível excluir a meta.");
+      alert(e.message || t("metas.erroExcluir"));
     } finally {
       setExcluindoMeta(false);
     }
@@ -478,30 +462,34 @@ function Metas() {
   // reserva de emergência, quando não concluída, continua entrando na conta.
   const metasAtivas = metas.filter((m) => !m.concluidaEm);
   const totalMetas = metasAtivas.length;
-  const totalGuardado = metasAtivas.reduce((soma, meta) => soma + Number(meta.valorAtual ?? 0), 0);
-  const totalAlvo = metasAtivas.reduce((soma, meta) => soma + Number(meta.valorAlvo ?? 0), 0);
+  const totalGuardado = metasAtivas.reduce(
+    (soma, meta) => soma + Number(meta.valorAtual ?? 0),
+    0
+  );
+  const totalAlvo = metasAtivas.reduce(
+    (soma, meta) => soma + Number(meta.valorAlvo ?? 0),
+    0
+  );
 
   return (
     <div className={styles.metas}>
       {/* Cabeçalho da página */}
       <div className={styles.cabecalho}>
         <div>
-          <h1>Metas</h1>
-          <p className="texto-secundario">
-            Defina objetivos, acompanhe o progresso e construa sua reserva.
-          </p>
+          <h1>{t("metas.titulo")}</h1>
+          <p className="texto-secundario">{t("metas.subtitulo")}</p>
         </div>
 
         <button type="button" className="btn btn-verde" onClick={abrirCriacao}>
           <Plus size={18} aria-hidden="true" />
-          Nova meta
+          {t("metas.novaMeta")}
         </button>
       </div>
 
       {/* Reserva de emergência (RF-03): sempre no topo, em destaque.
           Sem reserva configurada, aparece o convite. */}
       {!carregando && !erroCarregar && (
-        <section className={styles.reserva} aria-label="Reserva de emergência">
+        <section className={styles.reserva} aria-label={t("metas.reservaAria")}>
           {reserva ? (
             <CardReserva
               reserva={reserva}
@@ -522,7 +510,7 @@ function Metas() {
             <Target size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="texto-secundario texto-pequeno">Metas ativas</p>
+            <p className="texto-secundario texto-pequeno">{t("metas.ativas")}</p>
             <strong className={styles.cardValor}>{totalMetas}</strong>
           </div>
         </div>
@@ -532,7 +520,7 @@ function Metas() {
             <PiggyBank size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="texto-secundario texto-pequeno">Total guardado</p>
+            <p className="texto-secundario texto-pequeno">{t("metas.totalGuardado")}</p>
             <strong className={styles.cardValor}>
               {formatarMoeda(totalGuardado)}
             </strong>
@@ -544,7 +532,7 @@ function Metas() {
             <TrendingUp size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="texto-secundario texto-pequeno">Total das metas</p>
+            <p className="texto-secundario texto-pequeno">{t("metas.totalMetas")}</p>
             <strong className={styles.cardValor}>
               {formatarMoeda(totalAlvo)}
             </strong>
@@ -555,13 +543,13 @@ function Metas() {
       {/* Lista de metas */}
       <section className={styles.lista}>
         <div className={styles.listaTopo}>
-          <h2>Suas metas</h2>
+          <h2>{t("metas.suasMetas")}</h2>
 
           {/* RF-05: organizar os objetivos por importância e prazo */}
           {ativas.length > 1 && (
             <div className={styles.ordenacao}>
               <span id="rotulo-ordenacao" className="texto-secundario texto-pequeno">
-                Ordenar por
+                {t("metas.ordenarPor")}
               </span>
               <div
                 className={styles.seletor}
@@ -579,7 +567,7 @@ function Metas() {
                     }`}
                     onClick={() => mudarOrdenacao(opcao.valor)}
                   >
-                    {opcao.rotulo}
+                    {t(opcao.rotulo)}
                   </button>
                 ))}
               </div>
@@ -588,25 +576,25 @@ function Metas() {
         </div>
 
         {carregando ? (
-          <div className={`grid grid-2 ${styles.gridMetas}`} aria-busy="true">
+          <div
+            className={`grid grid-2 ${styles.gridMetas}`}
+            aria-busy="true"
+            aria-label={t("metas.carregando")}
+          >
             {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="card skeleton"
-                style={{ minHeight: 180 }}
-              />
+              <div key={i} className="card skeleton" style={{ minHeight: 180 }} />
             ))}
           </div>
         ) : erroCarregar ? (
-          <div className={`card ${styles.vazio}`}>
+          <div className={`card ${styles.vazio}`} role="alert">
             <p className="texto-secundario">{erroCarregar}</p>
           </div>
         ) : ativas.length === 0 ? (
           <div className={`card ${styles.vazio}`}>
             <p className="texto-secundario">
               {concluidas.length > 0
-                ? "Nenhuma meta ativa. Crie uma nova para continuar planejando."
-                : "Você ainda não tem metas. Crie a primeira para começar a planejar."}
+                ? t("metas.vazioComConcluidas")
+                : t("metas.vazio")}
             </p>
           </div>
         ) : (
@@ -633,29 +621,32 @@ function Metas() {
                   tabIndex={0}
                   onClick={() => abrirPainel(meta)}
                   onKeyDown={(e) => {
+                    // Ignora teclas vindas dos botões de dentro do cartão.
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       abrirPainel(meta);
                     }
                   }}
-                  aria-label={`Abrir detalhes da meta ${meta.nome}${
-                    alcancada ? " (alcançada)" : ""
-                  }`}
+                  aria-label={t(
+                    alcancada ? "metas.abrirDetalhesConcluida" : "metas.abrirDetalhes",
+                    { nome: meta.nome }
+                  )}
                 >
                   <header className={styles.metaTopo}>
                     <h3>{meta.nome}</h3>
                     {alcancada ? (
                       <span className={styles.badgeConcluida}>
                         <CheckCircle2 size={14} aria-hidden="true" />
-                        Alcançada
+                        {t("metas.concluida")}
                       </span>
                     ) : (
                       <span
-                        className={`${styles.tag} ${
-                          styles[`tag-${meta.prioridade}`]
-                        }`}
+                        className={`${styles.tag} ${styles[`tag-${meta.prioridade}`]}`}
                       >
-                        {ROTULO_PRIORIDADE[meta.prioridade] ?? meta.prioridade}
+                        {ROTULO_PRIORIDADE[meta.prioridade]
+                          ? t(ROTULO_PRIORIDADE[meta.prioridade])
+                          : meta.prioridade}
                       </span>
                     )}
                   </header>
@@ -687,7 +678,7 @@ function Metas() {
                       <strong>{formatarMoeda(meta.valorAtual)}</strong>
                       <span className="texto-secundario texto-pequeno">
                         {" "}
-                        de {formatarMoeda(meta.valorAlvo)}
+                        {t("metas.de", { valor: formatarMoeda(meta.valorAlvo) })}
                       </span>
                     </span>
                     <span className="texto-secundario texto-pequeno">
@@ -709,8 +700,7 @@ function Metas() {
                       disabled={concluindoMeta}
                     >
                       <PartyPopper size={15} aria-hidden="true" />
-                      Você já concluiu a meta. Clique aqui para marcar como
-                      concluída.
+                      {t("metas.avisoConcluir")}
                     </button>
                   )}
 
@@ -724,7 +714,7 @@ function Metas() {
                       }}
                     >
                       <Pencil size={16} aria-hidden="true" />
-                      Editar
+                      {t("comum.editar")}
                     </button>
 
                     {/* Depósito ou retirada sobre o valor guardado da meta.
@@ -738,7 +728,7 @@ function Metas() {
                       }}
                     >
                       <ArrowLeftRight size={16} aria-hidden="true" />
-                      Movimentar
+                      {t("metas.movimentar")}
                     </button>
                   </div>
                 </article>
@@ -753,7 +743,7 @@ function Metas() {
       {!carregando && !erroCarregar && concluidas.length > 0 && (
         <section className={styles.concluidas}>
           <div className={styles.listaTopo}>
-            <h2>Concluídas ({concluidas.length})</h2>
+            <h2>{t("metas.concluidasTitulo", { total: concluidas.length })}</h2>
           </div>
 
           <div className={`grid grid-2 ${styles.gridMetas}`}>
@@ -766,13 +756,13 @@ function Metas() {
                   <h3>{meta.nome}</h3>
                   <span className={styles.badgeConcluida}>
                     <CheckCircle2 size={14} aria-hidden="true" />
-                    Concluída
+                    {t("metas.concluida")}
                   </span>
                 </header>
 
                 <p className={styles.metaPrazo}>
                   <CalendarClock size={14} aria-hidden="true" />
-                  Concluída em {dataCompleta(meta.concluidaEm)}
+                  {t("metas.concluidaEm", { data: dataCompleta(meta.concluidaEm) })}
                 </p>
 
                 <div className={styles.metaValores}>
@@ -780,11 +770,11 @@ function Metas() {
                     <strong>{formatarMoeda(meta.valorAtual)}</strong>
                     <span className="texto-secundario texto-pequeno">
                       {" "}
-                      guardados
+                      {t("metas.guardados")}
                     </span>
                   </span>
                   <span className="texto-secundario texto-pequeno">
-                    Meta de {formatarMoeda(meta.valorAlvo)}
+                    {t("metas.metaDe")} <strong>{formatarMoeda(meta.valorAlvo)}</strong>
                   </span>
                 </div>
 
@@ -800,7 +790,7 @@ function Metas() {
                       onClick={() => abrirMovimentacao(meta)}
                     >
                       <ArrowLeftRight size={16} aria-hidden="true" />
-                      Movimentar
+                      {t("metas.movimentar")}
                     </button>
                   )}
 
@@ -815,13 +805,13 @@ function Metas() {
                         return;
                       }
                       const confirmado = window.confirm(
-                        `Excluir a meta "${meta.nome}"? Esta ação não pode ser desfeita.`
+                        t("metas.confirmarExcluir", { nome: meta.nome })
                       );
                       if (confirmado) excluirMeta(meta);
                     }}
                   >
                     <Trash2 size={16} aria-hidden="true" />
-                    Excluir
+                    {t("comum.excluir")}
                   </button>
                 </div>
               </article>
