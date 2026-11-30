@@ -65,6 +65,7 @@ function normalizarListaDinheiro(lista) {
 
 function Carteiras() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [itemSelecionado, setItemSelecionado] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [painelContasAberto, setPainelContasAberto] = useState(false);
