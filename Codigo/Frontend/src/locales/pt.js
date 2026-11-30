@@ -163,6 +163,7 @@ export default {
     sementeAlt: "Semente da árvore da meta",
     arvoreAlt: "Árvore da meta {{nome}}, {{pct}}% concluída",
     arvoreProgresso: "{{atual}} de {{alvo}} · {{pct}}%",
+    arvoreReservaSemMinimo: "{{atual}} guardados · defina um mínimo na reserva",
 
     // Cotações
     cotacoes: "Cotações",

@@ -163,6 +163,7 @@ export default {
     sementeAlt: "Goal tree seed",
     arvoreAlt: "Tree of goal {{nome}}, {{pct}}% complete",
     arvoreProgresso: "{{atual}} of {{alvo}} · {{pct}}%",
+    arvoreReservaSemMinimo: "{{atual}} saved · set a minimum for the reserve",
 
     // Quotes
     cotacoes: "Exchange rates",

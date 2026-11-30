@@ -5,6 +5,7 @@ import { Settings2 } from "lucide-react";
 
 import styles from "./ArvoreMeta.module.css";
 import { listarMetas, atualizarMeta } from "../../service/Api";
+import { ehReserva } from "../../components/ReservaEmergencia/reserva";
 import { formatarReal } from "./formatacao";
 
 // Importa os 8 estágios das 4 cores de uma vez. As chaves vêm como
@@ -48,9 +49,15 @@ const CHAVE_STORAGE = "meubolso.arvoreMeta";
 const CHAVE_CORES = "meubolso.arvoreCores";
 const ROTA_METAS = "/metas";
 
-// Progresso em % inteiro (piso), limitado a 0–100. Objetivo inválido = 0%.
+// "Alvo" de progresso da meta: objetivo usa valorAlvo; a reserva de
+// emergência não tem valor-alvo, então o alvo é o valor mínimo dela.
+function alvoDaMeta(meta) {
+  return ehReserva(meta) ? Number(meta?.valorMinimo) : Number(meta?.valorAlvo);
+}
+
+// Progresso em % inteiro (piso), limitado a 0–100. Alvo inválido = 0%.
 function progressoMeta(meta) {
-  const objetivo = Number(meta?.valorAlvo);
+  const objetivo = alvoDaMeta(meta);
   if (!Number.isFinite(objetivo) || objetivo <= 0) return 0;
   const guardado = Number(meta?.valorAtual) || 0;
   const pct = Math.floor((guardado / objetivo) * 100);
@@ -414,11 +421,15 @@ function ArvoreMeta() {
           </div>
 
           <p className={styles.texto}>
-            {t("dashboard.arvoreProgresso", {
-              atual: formatarReal(Number(meta?.valorAtual) || 0),
-              alvo: formatarReal(Number(meta?.valorAlvo) || 0),
-              pct,
-            })}
+            {ehReserva(meta) && !(Number(alvoDaMeta(meta)) > 0)
+              ? t("dashboard.arvoreReservaSemMinimo", {
+                  atual: formatarReal(Number(meta?.valorAtual) || 0),
+                })
+              : t("dashboard.arvoreProgresso", {
+                  atual: formatarReal(Number(meta?.valorAtual) || 0),
+                  alvo: formatarReal(Number(alvoDaMeta(meta)) || 0),
+                  pct,
+                })}
           </p>
         </>
       )}
