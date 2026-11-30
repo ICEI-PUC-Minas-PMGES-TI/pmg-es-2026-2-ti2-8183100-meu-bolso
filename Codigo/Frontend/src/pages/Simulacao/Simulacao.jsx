@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Simulacao.module.css";
 import { converterValor, validar, simular } from "./calculoSimulacao";
@@ -28,8 +29,9 @@ const FORM_INICIAL = {
 };
 
 function Simulacao() {
-  const { carteiras, metas, orcamentoMensal, carregando, erro } =
-    useDadosSimulacao();
+  const { t } = useTranslation();
+
+  const { carteiras, metas, orcamentoMensal, carregando, erro } = useDadosSimulacao();
 
   const [form, setForm] = useState(FORM_INICIAL);
   const [erros, setErros] = useState({});
@@ -75,10 +77,8 @@ function Simulacao() {
   return (
     <div className={styles.simulacao}>
       <div className={styles.cabecalho}>
-        <h1>Simulador de compras</h1>
-        <p className="texto-secundario">
-          Entenda o impacto de uma compra antes de decidir.
-        </p>
+        <h1>{t("simulacao.titulo")}</h1>
+        <p className="texto-secundario">{t("simulacao.subtitulo")}</p>
       </div>
 
       {carregando || erro ? (

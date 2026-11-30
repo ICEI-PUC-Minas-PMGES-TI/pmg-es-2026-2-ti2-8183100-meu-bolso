@@ -1,39 +1,30 @@
 import { forwardRef, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Mail, Eye, Send, CheckCircle2, Info } from "lucide-react";
 
 import { resumoSemanalApi } from "../../service/Api";
 import { USAR_API_GASTOS } from "../../service/modoDados";
+import { formatarData, formatarMoeda } from "../../utils/Gastosutils";
 import styles from "./ResumoSemanalConfig.module.css";
 
 // O resumo reflete os gastos da API. Com localStorage, ele sairia vazio.
 const SINCRONIZACAO_ATIVA = USAR_API_GASTOS;
 
-function formatarMoeda(valor) {
-  return Number(valor ?? 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
-// "2026-11-07" -> "07/11/2026"
-function formatarData(iso) {
-  if (!iso) return "";
-  const [ano, mes, dia] = iso.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
-function Previa({ resumo }) {
+function Previa({ resumo, t }) {
   const { orcamento } = resumo;
   return (
     <div className={styles.previa}>
       <p>
-        <strong>Últimos 7 dias:</strong> {formatarMoeda(resumo.totalSemana)} em{" "}
-        {resumo.quantidadeSemana} lançamento(s)
+        <strong>{t("resumoSemanal.ultimos7Dias")}</strong>{" "}
+        {t("resumoSemanal.resumoLancamentos", {
+          valor: formatarMoeda(resumo.totalSemana),
+          quantidade: resumo.quantidadeSemana,
+        })}
       </p>
 
-      <p>Categorias que mais pesaram:</p>
+      <p>{t("resumoSemanal.categoriasQueMaisPesaram")}</p>
       {resumo.categorias.length === 0 ? (
-        <p>Nenhum gasto nesta semana.</p>
+        <p>{t("resumoSemanal.nenhumGastoSemana")}</p>
       ) : (
         <ul>
           {resumo.categorias.map((c) => (
@@ -45,20 +36,29 @@ function Previa({ resumo }) {
       )}
 
       <p>
-        <strong>Orçamento do mês:</strong>{" "}
+        <strong>{t("resumoSemanal.orcamentoDoMes")}</strong>{" "}
         {orcamento.limite > 0
-          ? `${formatarMoeda(orcamento.gastoNoMes)} de ${formatarMoeda(orcamento.limite)} (${orcamento.percentual}%)`
-          : "defina um valor mensal na página de Gastos."}
+          ? t("resumoSemanal.orcamentoDetalhe", {
+              gasto: formatarMoeda(orcamento.gastoNoMes),
+              limite: formatarMoeda(orcamento.limite),
+              percentual: orcamento.percentual,
+            })
+          : t("resumoSemanal.orcamentoSemLimite")}
       </p>
 
-      <p>Metas:</p>
+      <p>{t("resumoSemanal.metas")}</p>
       {resumo.metas.length === 0 ? (
-        <p>Nenhuma meta cadastrada.</p>
+        <p>{t("resumoSemanal.nenhumaMeta")}</p>
       ) : (
         <ul>
           {resumo.metas.map((m) => (
             <li key={m.nome}>
-              {m.nome}: {formatarMoeda(m.valorAtual)} de {formatarMoeda(m.valorAlvo)} ({m.percentual}%)
+              {t("resumoSemanal.metaDetalhe", {
+                nome: m.nome,
+                atual: formatarMoeda(m.valorAtual),
+                alvo: formatarMoeda(m.valorAlvo),
+                percentual: m.percentual,
+              })}
             </li>
           ))}
         </ul>
@@ -66,19 +66,23 @@ function Previa({ resumo }) {
 
       {resumo.reserva && (
         <>
-          <p>Reserva de emergência:</p>
+          <p>{t("resumoSemanal.reservaEmergencia")}</p>
           <p>{resumo.reserva.mensagem}</p>
         </>
       )}
 
-      <p>Contas a vencer nos próximos 7 dias:</p>
+      <p>{t("resumoSemanal.contasAVencer")}</p>
       {resumo.contasAVencer.length === 0 ? (
-        <p>Nenhuma conta recorrente a vencer.</p>
+        <p>{t("resumoSemanal.nenhumaContaAVencer")}</p>
       ) : (
         <ul>
           {resumo.contasAVencer.map((c) => (
             <li key={`${c.descricao}-${c.vencimento}`}>
-              {c.descricao}: {formatarMoeda(c.valor)} em {formatarData(c.vencimento)}
+              {t("resumoSemanal.contaDetalhe", {
+                descricao: c.descricao,
+                valor: formatarMoeda(c.valor),
+                data: formatarData(c.vencimento),
+              })}
             </li>
           ))}
         </ul>
@@ -91,6 +95,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
   { destacado = false },
   ref,
 ) {
+  const { t } = useTranslation();
   const [carregando, setCarregando] = useState(true);
   const [ativo, setAtivo] = useState(false);
   const [email, setEmail] = useState("");
@@ -111,7 +116,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
         setUltimoEnvio(p.ultimoEnvio ?? null);
       })
       .catch((e) => {
-        if (ativoEfeito) setErro(e.message || "Não foi possível carregar o resumo.");
+        if (ativoEfeito) setErro(e.message || t("resumoSemanal.erroCarregar"));
       })
       .finally(() => {
         if (ativoEfeito) setCarregando(false);
@@ -119,7 +124,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
     return () => {
       ativoEfeito = false;
     };
-  }, []);
+  }, [t]);
 
   async function alternarEnvio() {
     setErro("");
@@ -177,10 +182,8 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
           <Mail size={18} aria-hidden="true" />
         </span>
         <div>
-          <h3 className={styles.cartaoTitulo}>Resumo semanal por e-mail</h3>
-          <p className={styles.cartaoDescricao}>
-            Receba toda segunda-feira um resumo dos seus gastos e metas.
-          </p>
+          <h3 className={styles.cartaoTitulo}>{t("resumoSemanal.titulo")}</h3>
+          <p className={styles.cartaoDescricao}>{t("resumoSemanal.descricao")}</p>
         </div>
       </div>
 
@@ -194,12 +197,12 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
               <span
                 className={`${styles.badge} ${ativo ? styles.badgeAtivo : styles.badgeInativo}`}
               >
-                {ativo ? "Ativado" : "Desativado"}
+                {ativo ? t("resumoSemanal.ativado") : t("resumoSemanal.desativado")}
               </span>
               <span className={styles.switchTexto}>
                 {ativo
-                  ? `Próximo envio: segunda-feira, 8h${email ? ` · ${email}` : ""}`
-                  : "Você não está recebendo o resumo semanal."}
+                  ? t("resumoSemanal.proximoEnvio", { email: email ? ` · ${email}` : "" })
+                  : t("resumoSemanal.naoRecebendo")}
               </span>
             </div>
 
@@ -207,7 +210,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
               type="button"
               role="switch"
               aria-checked={ativo}
-              aria-label="Receber resumo semanal"
+              aria-label={t("resumoSemanal.receberResumo")}
               className={`${styles.switch} ${ativo ? styles.switchOn : ""}`}
               onClick={alternarEnvio}
               disabled={ocupado}
@@ -218,17 +221,14 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
 
           {ultimoEnvio && (
             <p className={styles.ultimoEnvio}>
-              Último envio em {formatarData(ultimoEnvio)}
+              {t("resumoSemanal.ultimoEnvioEm", { data: formatarData(ultimoEnvio) })}
             </p>
           )}
 
           {!SINCRONIZACAO_ATIVA && (
             <p className={styles.aviso}>
               <Info size={15} aria-hidden="true" />
-              <span>
-                Os gastos só aparecem no resumo quando a sincronização com o
-                servidor está ativa.
-              </span>
+              <span>{t("resumoSemanal.semSincronizacao")}</span>
             </p>
           )}
 
@@ -240,7 +240,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
               disabled={ocupado}
             >
               <Eye size={15} aria-hidden="true" />
-              {previa ? "Ocultar prévia" : "Ver prévia"}
+              {previa ? t("resumoSemanal.ocultarPrevia") : t("resumoSemanal.verPrevia")}
             </button>
             <button
               type="button"
@@ -249,7 +249,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
               disabled={ocupado}
             >
               <Send size={15} aria-hidden="true" />
-              Enviar agora
+              {t("resumoSemanal.enviarAgora")}
             </button>
           </div>
 
@@ -264,7 +264,7 @@ const ResumoSemanalConfig = forwardRef(function ResumoSemanalConfig(
               {aviso}
             </p>
           )}
-          {previa && <Previa resumo={previa} />}
+          {previa && <Previa resumo={previa} t={t} />}
         </div>
       )}
     </section>

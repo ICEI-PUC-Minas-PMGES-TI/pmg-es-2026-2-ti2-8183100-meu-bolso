@@ -1,4 +1,5 @@
     import { useEffect, useState } from "react";
+    import { useTranslation } from "react-i18next";
     import { Plus, Settings2 } from "lucide-react";
 
     import {
@@ -53,6 +54,7 @@
     rascunho,
     onRascunho,
     }) {
+    const { t } = useTranslation();
     const editando = Boolean(gasto);
 
     const [form, setForm] = useState(() =>
@@ -139,17 +141,17 @@
     function validar() {
         const novosErros = {};
 
-        if (!form.descricao.trim()) novosErros.descricao = "Informe a descrição.";
-        if (!form.categoria) novosErros.categoria = "Selecione a categoria.";
-        if (!form.carteiraId) novosErros.carteira = "Selecione o método de pagamento.";
-        if (!form.data) novosErros.data = "Informe a data.";
+        if (!form.descricao.trim()) novosErros.descricao = t("lancamento.informeDescricao");
+        if (!form.categoria) novosErros.categoria = t("lancamento.selecioneCategoria");
+        if (!form.carteiraId) novosErros.carteira = t("lancamento.selecioneCarteira");
+        if (!form.data) novosErros.data = t("lancamento.informeData");
 
         const valorNumerico = converterValor(form.valor);
 
         if (!form.valor.trim()) {
-        novosErros.valor = "Informe o valor.";
+        novosErros.valor = t("lancamento.informeValor");
         } else if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
-        novosErros.valor = "Informe um valor maior que zero.";
+        novosErros.valor = t("lancamento.valorMaiorQueZero");
         }
 
         return novosErros;
@@ -177,25 +179,25 @@
             recorrente: form.recorrente,
         });
         } catch (erro) {
-        setErroEnvio(erro.message || "Não foi possível salvar o gasto.");
+        setErroEnvio(erro.message || t("lancamento.erroSalvarGasto"));
         setSalvando(false);
         }
     }
 
     return (
-        <Modal titulo={editando ? "Editar gasto" : "Adicionar gasto"} onFechar={onFechar}>
+        <Modal titulo={editando ? t("lancamento.editarGasto") : t("lancamento.adicionarGasto")} onFechar={onFechar}>
         <form className={styles["gastos-form"]} onSubmit={enviar} noValidate>
             {seletorTipo && <div className={styles["gastos-form-campo-largo"]}>{seletorTipo}</div>}
 
             <div className={`form-group ${styles["gastos-form-campo-largo"]}`}>
             <label className="form-label" htmlFor="gasto-descricao">
-                Descrição
+                {t("lancamento.descricao")}
             </label>
             <input
                 id="gasto-descricao"
                 name="descricao"
                 className="form-input"
-                placeholder="Ex.: Almoço no restaurante"
+                placeholder={t("lancamento.descricaoPlaceholderGasto")}
                 value={form.descricao}
                 onChange={alterarCampo}
                 autoFocus
@@ -208,7 +210,7 @@
             <div className="form-group">
             <div className={styles["gastos-label-linha"]}>
                 <label className="form-label" htmlFor="gasto-categoria">
-                Categoria
+                {t("lancamento.categoria")}
                 </label>
                 <button
                 type="button"
@@ -216,7 +218,7 @@
                 onClick={() => setGerenciarAberto(true)}
                 >
                 <Settings2 size={14} aria-hidden="true" />
-                Gerenciar
+                {t("lancamento.gerenciar")}
                 </button>
             </div>
             <SeletorOpcoes
@@ -229,7 +231,7 @@
                 setErros((atual) => ({ ...atual, categoria: undefined }));
                 }}
                 acaoFinal={{
-                rotulo: "Nova categoria",
+                rotulo: t("lancamento.novaCategoria"),
                 icone: <Plus size={16} aria-hidden="true" />,
                 onClick: () => setCriandoCategoria(true),
                 }}
@@ -241,7 +243,7 @@
 
             <div className="form-group">
             <label className="form-label" htmlFor="gasto-carteira">
-                Método de pagamento
+                {t("lancamento.carteira")}
             </label>
             <SeletorOpcoes
                 id="gasto-carteira"
@@ -261,8 +263,7 @@
             />
             {semCarteiras && (
                 <span className={styles["gastos-erro-campo"]}>
-                Cadastre uma forma de pagamento na Carteira antes de registrar
-                gastos.
+                {t("lancamento.contaObrigatoriaGasto")}
                 </span>
             )}
             {erros.carteira && (
@@ -288,7 +289,7 @@
 
             <div className="form-group">
             <label className="form-label" htmlFor="gasto-valor">
-                Valor (R$)
+                {t("lancamento.valorReais")}
             </label>
             <input
                 id="gasto-valor"
@@ -306,7 +307,7 @@
 
             <div className="form-group">
             <label className="form-label" htmlFor="gasto-data">
-                Data
+                {t("lancamento.data")}
             </label>
             <input
                 id="gasto-data"
@@ -323,7 +324,7 @@
 
             <div className={`form-group ${styles["gastos-form-campo-largo"]}`}>
             <label className="form-label" htmlFor="gasto-comentario">
-                Comentário <span className="texto-secundario">(opcional)</span>
+                {t("lancamento.comentario")} <span className="texto-secundario">{t("lancamento.opcional")}</span>
             </label>
             <textarea
                 id="gasto-comentario"
@@ -331,7 +332,7 @@
                 className={`form-input ${styles["gastos-textarea"]}`}
                 rows={3}
                 maxLength={TAMANHO_MAX_COMENTARIO}
-                placeholder="Ex.: dividi a conta com a Ana"
+                placeholder={t("lancamento.comentarioPlaceholderGasto")}
                 value={form.comentario}
                 onChange={alterarCampo}
             />
@@ -343,8 +344,7 @@
             <div className={styles["gastos-form-campo-largo"]}>
             {jaEhRecorrente ? (
                 <p className={`mensagem mensagem-info ${styles["gastos-nota"]}`}>
-                Este gasto faz parte de uma recorrência. Alterá-lo aqui não muda os próximos
-                lançamentos; para isso use “Recorrentes”.
+                {t("lancamento.notaRecorrenteGasto")}
                 </p>
             ) : (
                 <label className={styles["gastos-check"]}>
@@ -355,12 +355,12 @@
                     onChange={alterarCampo}
                 />
                 <span>
-                    <strong>Repetir todo mês</strong>
+                    <strong>{t("lancamento.repetirTodoMes")}</strong>
                     <small>
                     {diaDaRecorrencia
-                        ? `Lança automaticamente este gasto todo dia ${diaDaRecorrencia}. `
-                        : "Lança automaticamente este gasto todo mês. "}
-                    Você pode pausar ou editar em “Recorrentes”.
+                        ? t("lancamento.repetirDiaGasto", { dia: diaDaRecorrencia })
+                        : t("lancamento.repetirMesGasto")}
+                    {t("lancamento.podePausar")}
                     </small>
                 </span>
                 </label>
@@ -380,11 +380,11 @@
             className={`${styles["gastos-form-acoes"]} ${styles["gastos-form-campo-largo"]}`}
             >
             <button type="button" className="btn btn-secundario" onClick={onFechar}>
-                Cancelar
+                {t("comum.cancelar")}
             </button>
 
             <button type="submit" className="btn btn-primario" disabled={salvando || semCarteiras}>
-                {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Adicionar"}
+                {salvando ? t("comum.salvando") : editando ? t("lancamento.salvarAlteracoes") : t("lancamento.adicionar")}
             </button>
             </div>
         </form>

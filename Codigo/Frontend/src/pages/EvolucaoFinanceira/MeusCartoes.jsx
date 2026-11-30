@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 
 import styles from "./MeusCartoes.module.css";
@@ -47,8 +48,8 @@ function numeroValido(n) {
   return typeof n === "number" && Number.isFinite(n) && n > 0;
 }
 
-// Rótulo do tipo do cartão. Subtipo ausente/desconhecido -> sem rótulo.
-const ROTULO_SUBTIPO = { credito: "Crédito", debito: "Débito" };
+// Chave de tradução do tipo do cartão. Subtipo ausente/desconhecido -> sem rótulo.
+const CHAVE_SUBTIPO = { credito: "dashboard.credito", debito: "dashboard.debito" };
 
 function aoErrarLogo(e) {
   if (!e.currentTarget.dataset.fallback) {
@@ -58,6 +59,7 @@ function aoErrarLogo(e) {
 }
 
 function MeusCartoes() {
+  const { t } = useTranslation();
   const [cartoes, setCartoes] = useState([]);
   const [contas, setContas] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -95,23 +97,25 @@ function MeusCartoes() {
       aria-labelledby="meus-cartoes-titulo"
     >
       <div className={styles.cabecalho}>
-        <h3 id="meus-cartoes-titulo">Meus cartões</h3>
+        <h3 id="meus-cartoes-titulo">{t("dashboard.meusCartoes")}</h3>
         <Link to="/carteiras" className={styles.verTodos}>
-          Ver todos <ChevronRight size={14} aria-hidden="true" />
+          {t("dashboard.verTodos")} <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </div>
 
       {carregando ? (
-        <div className="skeleton" style={{ height: 160 }} aria-busy="true" />
+        <div className={styles.estado}>
+          <p className="texto-secundario">{t("dashboard.carregandoCartoes")}</p>
+        </div>
       ) : erro ? (
         <div className={styles.estado} role="alert">
-          <p className="texto-secundario">Não foi possível carregar os cartões.</p>
+          <p className="texto-secundario">{t("dashboard.naoCarregouCartoes")}</p>
         </div>
       ) : destaque.length === 0 ? (
         <div className={styles.estado}>
-          <p className="texto-secundario">Nenhum cartão em destaque.</p>
+          <p className="texto-secundario">{t("dashboard.nenhumCartaoDestaque")}</p>
           <Link to="/carteiras" className={styles.verTodos}>
-            Ir para Carteiras <ChevronRight size={14} aria-hidden="true" />
+            {t("dashboard.irParaCarteiras")} <ChevronRight size={14} aria-hidden="true" />
           </Link>
         </div>
       ) : (
@@ -152,9 +156,9 @@ function MeusCartoes() {
                         onError={aoErrarLogo}
                       />
                     </span>
-                    {ROTULO_SUBTIPO[cartao.subtipo] && (
+                    {CHAVE_SUBTIPO[cartao.subtipo] && (
                       <span className={styles.tipo}>
-                        {ROTULO_SUBTIPO[cartao.subtipo]}
+                        {t(CHAVE_SUBTIPO[cartao.subtipo])}
                       </span>
                     )}
                   </span>
@@ -164,7 +168,7 @@ function MeusCartoes() {
                       <strong className={styles.faturaValor}>
                         {formatarReal(fatura)}
                       </strong>
-                      <span className={styles.faturaRotulo}>Fatura atual</span>
+                      <span className={styles.faturaRotulo}>{t("dashboard.faturaAtual")}</span>
                     </span>
                   )}
                   {contaVinculada && (
@@ -180,7 +184,7 @@ function MeusCartoes() {
                         {formatarReal(contaVinculada.saldo ?? 0)}
                       </strong>
                       <span className={styles.faturaRotulo}>
-                        Saldo · {contaVinculada.apelido}
+                        {t("dashboard.saldoConta", { conta: contaVinculada.apelido })}
                       </span>
                     </span>
                   )}
@@ -189,9 +193,9 @@ function MeusCartoes() {
                 {temLimite && (
                   <div className={styles.limite}>
                     <div className={styles.limiteTopo}>
-                      <span className={styles.limiteRotulo}>Limite utilizado</span>
+                      <span className={styles.limiteRotulo}>{t("dashboard.limiteUtilizado")}</span>
                       <span className={styles.limiteValor}>
-                        {pct}% · {formatarReal(limite)}
+                        {t("dashboard.limitePctValor", { pct, valor: formatarReal(limite) })}
                       </span>
                     </div>
                     <div

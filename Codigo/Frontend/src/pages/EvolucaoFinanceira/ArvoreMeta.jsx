@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Settings2 } from "lucide-react";
 
 import styles from "./ArvoreMeta.module.css";
@@ -25,12 +26,12 @@ for (const cor of Object.keys(COR_IMAGENS)) {
     .map((i) => i.url);
 }
 
-// Cores disponíveis (ordem de exibição) com rótulo e amostra.
+// Cores disponíveis (ordem de exibição) com a CHAVE do rótulo e a amostra.
 const CORES = [
-  { id: "rosa", nome: "Rosa", amostra: "#F48FB1" },
-  { id: "branca", nome: "Branca", amostra: "#FFFDF5" },
-  { id: "amarela", nome: "Amarela", amostra: "#F8E6A0" },
-  { id: "verde", nome: "Verde", amostra: "#DCEBB0" },
+  { id: "rosa", chave: "dashboard.corRosa", amostra: "#F48FB1" },
+  { id: "branca", chave: "dashboard.corBranca", amostra: "#FFFDF5" },
+  { id: "amarela", chave: "dashboard.corAmarela", amostra: "#F8E6A0" },
+  { id: "verde", chave: "dashboard.corVerde", amostra: "#DCEBB0" },
 ];
 const COR_PADRAO = "rosa";
 const CORES_VALIDAS = new Set(CORES.map((c) => c.id));
@@ -178,6 +179,7 @@ function metaInicial(ativas) {
 }
 
 function ArvoreMeta() {
+  const { t } = useTranslation();
   const [metas, setMetas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
@@ -286,7 +288,7 @@ function ArvoreMeta() {
     <section className={`card ${styles.bloco}`} aria-labelledby="arvore-titulo">
       <div className={styles.cabecalho}>
         <div className={styles.tituloBox}>
-          <h3 id="arvore-titulo">Minha árvore</h3>
+          <h3 id="arvore-titulo">{t("dashboard.minhaArvore")}</h3>
           {meta && <span className={styles.metaAtual}>{meta.nome}</span>}
         </div>
         {mostrarBotao && (
@@ -294,7 +296,7 @@ function ArvoreMeta() {
             type="button"
             className={styles.botaoAjustes}
             onClick={abrirEdicao}
-            aria-label="Escolher meta"
+            aria-label={t("dashboard.escolherMeta")}
           >
             <Settings2 size={18} aria-hidden="true" />
           </button>
@@ -318,7 +320,7 @@ function ArvoreMeta() {
           </div>
 
           <fieldset className={styles.cores} disabled={rascunhoConcluida}>
-            <legend className={styles.coresTitulo}>Cor da árvore</legend>
+            <legend className={styles.coresTitulo}>{t("dashboard.corArvore")}</legend>
             <div className={styles.coresLista}>
               {CORES.map((c) => (
                 <label
@@ -333,7 +335,7 @@ function ArvoreMeta() {
                     checked={rascunhoCor === c.id}
                     onChange={() => setRascunhoCor(c.id)}
                     disabled={rascunhoConcluida}
-                    aria-label={c.nome}
+                    aria-label={t(c.chave)}
                   />
                 </label>
               ))}
@@ -342,7 +344,7 @@ function ArvoreMeta() {
 
           {erroSalvar && (
             <p className={styles.erroSalvar} role="alert">
-              Não foi possível salvar a cor
+              {t("dashboard.naoSalvouCor")}
             </p>
           )}
 
@@ -353,7 +355,7 @@ function ArvoreMeta() {
               onClick={() => setEditando(false)}
               disabled={salvando}
             >
-              Cancelar
+              {t("comum.cancelar")}
             </button>
             <button
               type="button"
@@ -361,30 +363,32 @@ function ArvoreMeta() {
               onClick={salvar}
               disabled={!rascunho || salvando}
             >
-              {salvando ? "Salvando..." : "Salvar"}
+              {salvando ? t("comum.salvando") : t("comum.salvar")}
             </button>
           </div>
         </div>
       ) : carregando ? (
-        <div className="skeleton" style={{ height: 160 }} aria-busy="true" />
+        <div className={styles.estado}>
+          <p className="texto-secundario">{t("dashboard.carregandoArvore")}</p>
+        </div>
       ) : erro ? (
         <div className={styles.estado} role="alert">
-          <p className="texto-secundario">Não foi possível carregar a meta.</p>
+          <p className="texto-secundario">{t("dashboard.naoCarregouMeta")}</p>
         </div>
       ) : semAtivas ? (
         <div className={styles.estado}>
           <img
             src={imagemPara(0, COR_PADRAO)}
-            alt="Semente da árvore da meta"
+            alt={t("dashboard.sementeAlt")}
             className={styles.imagem}
           />
           <p className="texto-secundario">
             {temConcluidas
-              ? "Plante sua próxima meta"
-              : "Crie uma meta para plantar sua árvore"}
+              ? t("dashboard.planteProximaMeta")
+              : t("dashboard.crieMetaParaPlantar")}
           </p>
           <Link to={ROTA_METAS} className={styles.link}>
-            Ir para Metas
+            {t("dashboard.irParaMetas")}
           </Link>
         </div>
       ) : (
@@ -392,7 +396,7 @@ function ArvoreMeta() {
           <img
             key={`${cor}-${pct}`}
             src={imagemPara(pct, cor)}
-            alt={`Árvore da meta ${meta?.nome}, ${pct}% concluída`}
+            alt={t("dashboard.arvoreAlt", { nome: meta?.nome, pct })}
             className={styles.imagem}
           />
 
@@ -410,8 +414,11 @@ function ArvoreMeta() {
           </div>
 
           <p className={styles.texto}>
-            {formatarReal(Number(meta?.valorAtual) || 0)} de{" "}
-            {formatarReal(Number(meta?.valorAlvo) || 0)} · {pct}%
+            {t("dashboard.arvoreProgresso", {
+              atual: formatarReal(Number(meta?.valorAtual) || 0),
+              alvo: formatarReal(Number(meta?.valorAlvo) || 0),
+              pct,
+            })}
           </p>
         </>
       )}

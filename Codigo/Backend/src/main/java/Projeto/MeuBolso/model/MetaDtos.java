@@ -30,17 +30,17 @@ public final class MetaDtos {
      */
     public record MetaRequest(
         @NotBlank @Size(max = 120) String nome,
-        @DecimalMin(value = "0.01", message = "O valor-alvo deve ser maior que zero.") BigDecimal valorAlvo,
+        @DecimalMin(value = "0.01", message = "{validacao.meta.valorAlvoMaiorQueZero}") BigDecimal valorAlvo,
         LocalDate prazo,
-        @NotBlank @Pattern(regexp = "alta|media|baixa", message = "Prioridade deve ser alta, media ou baixa.") String prioridade,
-        @Pattern(regexp = "objetivo|reserva", message = "Tipo deve ser objetivo ou reserva.") String tipo,
+        @NotBlank @Pattern(regexp = "alta|media|baixa", message = "{validacao.meta.prioridadeInvalida}") String prioridade,
+        @Pattern(regexp = "objetivo|reserva", message = "{validacao.meta.tipoInvalido}") String tipo,
         Integer horizonteMeses,
         Boolean minimoAutomatico,
-        @DecimalMin(value = "0.01", message = "O valor mínimo deve ser maior que zero.") BigDecimal valorMinimo,
-        @DecimalMin(value = "0.01", message = "O custo mensal deve ser maior que zero.") BigDecimal custoMensalInformado,
+        @DecimalMin(value = "0.01", message = "{validacao.meta.valorMinimoMaiorQueZero}") BigDecimal valorMinimo,
+        @DecimalMin(value = "0.01", message = "{validacao.meta.custoMensalMaiorQueZero}") BigDecimal custoMensalInformado,
         // Cor da árvore. Opcional: ausente não altera a cor atual; valor fora da
         // lista é rejeitado com 400 (valida no MetaController).
-        @Pattern(regexp = "rosa|branca|amarela|verde", message = "Cor da árvore inválida.") String corArvore,
+        @Pattern(regexp = "rosa|branca|amarela|verde", message = "{validacao.meta.corArvoreInvalida}") String corArvore,
         // Se a meta é um investimento. Opcional: ausente não altera o valor
         // atual (null = usuário nunca escolheu).
         Boolean investimento
@@ -94,8 +94,8 @@ public final class MetaDtos {
      * `carteiraId`: conta ou dinheiro de onde o valor sai/entra.
      */
     public record MovimentacaoRequest(
-        @NotBlank @Pattern(regexp = "deposito|retirada", message = "Tipo deve ser deposito ou retirada.") String tipo,
-        @NotNull @DecimalMin(value = "0.01", message = "O valor deve ser maior que zero.") BigDecimal valor,
+        @NotBlank @Pattern(regexp = "deposito|retirada", message = "{validacao.movimentacao.tipoInvalido}") String tipo,
+        @NotNull @DecimalMin(value = "0.01", message = "{validacao.movimentacao.valorMaiorQueZero}") BigDecimal valor,
         @NotBlank String carteiraId,
         @Size(max = 120) String titulo
     ) {}

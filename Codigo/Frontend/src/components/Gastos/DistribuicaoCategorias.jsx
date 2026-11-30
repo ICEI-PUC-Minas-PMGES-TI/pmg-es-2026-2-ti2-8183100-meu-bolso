@@ -1,7 +1,9 @@
+    import { useTranslation } from "react-i18next";
+
     import { formatarMoeda } from "../../utils/Gastosutils";
     import IconeCategoria from "./IconeCategoria";
     import styles from "../../pages/Gastos/Gastos.module.css";
-
+    import { nomeCategoria } from "../../utils/Categorias";
     function formatarPercentual(valor) {
     return valor > 0 && valor < 1 ? "<1%" : `${Math.round(valor)}%`;
     }
@@ -14,6 +16,7 @@
     carregando,
     acao,
     }) {
+    const { t } = useTranslation();
     if (carregando) {
         return (
         <div
@@ -28,10 +31,10 @@
         <section className={`${styles["gastos-card"]} ${styles["gastos-distribuicao"]}`}>
         <div className={styles["gastos-painel-cabecalho"]}>
             <div>
-            <h2 className={styles["gastos-painel-titulo"]}>Gastos por categoria</h2>
+            <h2 className={styles["gastos-painel-titulo"]}>{t("categoriasDistrib.tituloGasto")}</h2>
             {itens.length > 0 && (
                 <p className={styles["gastos-painel-legenda"]}>
-                Toque em uma categoria para filtrar a lista.
+                {t("categoriasDistrib.toqueParaFiltrar")}
                 </p>
             )}
             </div>
@@ -40,7 +43,7 @@
 
         {itens.length === 0 ? (
             <div className={styles["gastos-painel-vazio"]}>
-            <p>Os gastos do mês aparecem aqui, agrupados por categoria.</p>
+            <p>{t("categoriasDistrib.vazioGasto")}</p>
             </div>
         ) : (
             <ul className={styles["gastos-distribuicao-lista"]}>
@@ -48,7 +51,7 @@
                 const ativa = selecionada === item.categoria;
 
                 return (
-                <li key={item.categoria}>
+                <li key={nomeCategoria(item.categoria)}>
                     <button
                     type="button"
                     className={`${styles["gastos-distribuicao-item"]} ${
@@ -58,14 +61,14 @@
                     onClick={() => onSelecionar(ativa ? "" : item.categoria)}
                     >
                     <span className={styles["gastos-distribuicao-icone"]}>
-                        <IconeCategoria categoria={item.categoria} />
+                        <IconeCategoria categoria={nomeCategoria(item.categoria)} />
                     </span>
 
                     <span className={styles["gastos-distribuicao-meio"]}>
                         <span className={styles["gastos-distribuicao-nome"]}>
-                        {item.categoria}
+                        {nomeCategoria(item.categoria)}
                         <span className={styles["gastos-distribuicao-qtd"]}>
-                            {item.quantidade} {item.quantidade === 1 ? "gasto" : "gastos"}
+                            {t("categoriasDistrib.qtdGasto", { count: item.quantidade })}
                         </span>
                         </span>
 

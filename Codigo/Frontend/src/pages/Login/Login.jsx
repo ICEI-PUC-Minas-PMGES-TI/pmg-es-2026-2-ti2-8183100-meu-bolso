@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import logoBranca from "/images/Logo_meu_bolso_branca.png";
 import styles from "./Login.module.css";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { entrar } from "../../service/Api";
+import LanguageSwitcher from "../../components/LanguageSwitcher/LanguageSwitcher";
 
 function Login() {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -15,7 +19,9 @@ function Login() {
   const [carregando, setCarregando] = useState(false);
 
   // Mensagem enviada pela tela de cadastro ("Cadastro realizado!...")
-  const sucesso = location.state?.mensagem;
+  const sucesso = location.state?.mensagemChave
+    ? t(location.state.mensagemChave)
+    : location.state?.mensagem;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -40,43 +46,46 @@ function Login() {
           <div className={styles["login-marketing-topo"]}>
             <img
               src={logoBranca}
-              alt="Meu Bolso"
+              alt={t("login.marca")}
               className={styles["login-marketing-logo"]}
             />
           </div>
 
           <div className={styles["login-marketing-centro"]}>
             <h2 className={styles["login-marketing-titulo"]}>
-              Seu dinheiro, do seu jeito.
+              {t("login.marketingTitulo")}
             </h2>
             <p className={styles["login-marketing-descricao"]}>
-              Registre o que você gasta, defina metas e teste decisões antes de
-              tomá-las.
+              {t("login.marketingDescricao")}
             </p>
           </div>
 
           <ul className={styles["login-marketing-lista"]}>
-            <li>Controle de gastos por categoria</li>
-            <li>Simulador de compras e metas</li>
-            <li>Assistente de IA com orientações educativas</li>
+            <li>{t("login.beneficio1")}</li>
+            <li>{t("login.beneficio2")}</li>
+            <li>{t("login.beneficio3")}</li>
           </ul>
         </aside>
 
         {/* PAINEL DIREITO (FORMULÁRIO) */}
         <div className={styles["login-container"]}>
+          <div className={styles["login-idioma"]}>
+            <LanguageSwitcher />
+          </div>
+
           <div className={styles["login-header"]}>
-            <h1>Que bom te ver de novo</h1>
-            <p>Entre para acompanhar seu mês</p>
+            <h1>{t("login.titulo")}</h1>
+            <p>{t("login.subtitulo")}</p>
           </div>
 
           <form className={styles["login-form"]} onSubmit={handleSubmit}>
             <div className={styles["input-group"]}>
-              <label htmlFor="email">E-mail</label>
+              <label htmlFor="email">{t("login.email")}</label>
 
               <input
                 id="email"
                 type="email"
-                placeholder="voce@email.com"
+                placeholder={t("login.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -84,12 +93,12 @@ function Login() {
             </div>
 
             <div className={styles["input-group"]}>
-              <label htmlFor="senha">Senha</label>
+              <label htmlFor="senha">{t("login.senha")}</label>
 
               <input
                 id="senha"
                 type="password"
-                placeholder="Sua senha"
+                placeholder={t("login.senhaPlaceholder")}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
@@ -98,7 +107,7 @@ function Login() {
 
             <div className={styles["login-options"]}>
               <a href="/esqueci-senha" className={styles["esqueceu-senha"]}>
-                Esqueci minha senha
+                {t("login.esqueciSenha")}
               </a>
             </div>
 
@@ -113,18 +122,15 @@ function Login() {
               type="submit"
               disabled={carregando}
             >
-              {carregando ? "Entrando..." : "Entrar"}
+              {carregando ? t("login.entrando") : t("login.entrar")}
             </button>
           </form>
 
           <div className={styles["login-register"]}>
-            Ainda não tem conta? <Link to="/cadastro">Criar conta</Link>
+            {t("login.semConta")} <Link to="/cadastro">{t("login.criarConta")}</Link>
           </div>
 
-          <p className={styles["login-lgpd"]}>
-            Seus dados são tratados conforme a LGPD e cada pessoa vê apenas as
-            próprias informações.
-          </p>
+          <p className={styles["login-lgpd"]}>{t("login.lgpd")}</p>
         </div>
       </div>
     </div>

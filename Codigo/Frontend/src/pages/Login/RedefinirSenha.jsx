@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import logoBranca from "/images/Logo_meu_bolso_branca.png";
 import styles from "./Login.module.css";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { redefinirSenha } from "../../service/Api";
+import LanguageSwitcher from "../../components/LanguageSwitcher/LanguageSwitcher";
 
 function RedefinirSenha() {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
 
   // O token chega pelo link do e-mail: /redefinir-senha?token=...
@@ -23,11 +27,11 @@ function RedefinirSenha() {
 
     // Validações feitas antes de chamar o back (o back também valida)
     if (senha.length < 8) {
-      setErro("A senha deve ter pelo menos 8 caracteres.");
+      setErro(t("cadastro.senhaCurta"));
       return;
     }
     if (senha !== confirmarSenha) {
-      setErro("As senhas não conferem.");
+      setErro(t("cadastro.senhasDiferentes"));
       return;
     }
 
@@ -36,7 +40,7 @@ function RedefinirSenha() {
       await redefinirSenha(token, senha);
       navigate("/", {
         state: {
-          mensagem: "Senha redefinida! Faça login com a sua nova senha.",
+          mensagemChave: "login.senhaRedefinida",
         },
       });
     } catch (e) {
@@ -59,53 +63,57 @@ function RedefinirSenha() {
           <div className={styles["login-marketing-topo"]}>
             <img
               src={logoBranca}
-              alt="Meu Bolso"
+              alt={t("login.marca")}
               className={styles["login-marketing-logo"]}
             />
           </div>
 
           <div className={styles["login-marketing-centro"]}>
-            <h2 className={styles["login-marketing-titulo"]}>Quase lá.</h2>
+            <h2 className={styles["login-marketing-titulo"]}>
+              {t("redefinirSenha.marketingTitulo")}
+            </h2>
             <p className={styles["login-marketing-descricao"]}>
-              Escolha uma nova senha para acessar o Meu Bolso e continuar de
-              onde parou.
+              {t("redefinirSenha.marketingDescricao")}
             </p>
           </div>
 
           <p className={styles["login-marketing-rodape"]}>
-            Use uma senha que você não utiliza em outros sites.
+            {t("redefinirSenha.marketingRodape")}
           </p>
         </aside>
 
         {/* PAINEL DIREITO (FORMULÁRIO) */}
         <div className={styles["login-container"]}>
+          <div className={styles["login-idioma"]}>
+            <LanguageSwitcher />
+          </div>
+
           <div className={styles["login-header"]}>
-            <h1>Crie uma nova senha</h1>
-            <p>Defina a senha que você vai usar no próximo acesso</p>
+            <h1>{t("redefinirSenha.titulo")}</h1>
+            <p>{t("redefinirSenha.subtitulo")}</p>
           </div>
 
           {linkInvalido ? (
             <div className={styles["login-form"]}>
               <p className={styles["login-error"]}>
-                Este link é inválido ou expirou. Peça um novo link de
-                recuperação.
+                {t("redefinirSenha.linkInvalido")}
               </p>
               <button
                 className={styles["login-button"]}
                 type="button"
                 onClick={() => navigate("/esqueci-senha")}
               >
-                Pedir novo link
+                {t("redefinirSenha.pedirNovoLink")}
               </button>
             </div>
           ) : (
             <form className={styles["login-form"]} onSubmit={handleSubmit}>
               <div className={styles["input-group"]}>
-                <label htmlFor="senha">Nova senha</label>
+                <label htmlFor="senha">{t("redefinirSenha.novaSenha")}</label>
                 <input
                   id="senha"
                   type="password"
-                  placeholder="Mínimo de 8 caracteres"
+                  placeholder={t("redefinirSenha.novaSenhaPlaceholder")}
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   required
@@ -113,11 +121,13 @@ function RedefinirSenha() {
               </div>
 
               <div className={styles["input-group"]}>
-                <label htmlFor="confirmarSenha">Confirmar nova senha</label>
+                <label htmlFor="confirmarSenha">
+                  {t("redefinirSenha.confirmarNovaSenha")}
+                </label>
                 <input
                   id="confirmarSenha"
                   type="password"
-                  placeholder="Repita a nova senha"
+                  placeholder={t("redefinirSenha.confirmarPlaceholder")}
                   value={confirmarSenha}
                   onChange={(e) => setConfirmarSenha(e.target.value)}
                   required
@@ -131,13 +141,16 @@ function RedefinirSenha() {
                 type="submit"
                 disabled={carregando}
               >
-                {carregando ? "Salvando..." : "Redefinir senha"}
+                {carregando
+                  ? t("redefinirSenha.salvando")
+                  : t("redefinirSenha.redefinir")}
               </button>
             </form>
           )}
 
           <div className={styles["login-register"]}>
-            Voltar para o <Link to="/">login</Link>
+            {t("redefinirSenha.voltarParaOLogin")}{" "}
+            <Link to="/">{t("redefinirSenha.login")}</Link>
           </div>
         </div>
       </div>

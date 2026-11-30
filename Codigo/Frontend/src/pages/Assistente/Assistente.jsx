@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Sparkles,
   Trash2,
@@ -23,9 +24,10 @@ import ChatIA from "./ChatIA";
 import styles from "./Assistente.module.css";
 
 // Abas da página: perguntas prontas (padrão) e chat livre (protótipo).
+// O rótulo é uma CHAVE de tradução (resolvida com t() ao exibir).
 const ABAS = [
-  { id: "rapidas", rotulo: "Perguntas rápidas" },
-  { id: "chat", rotulo: "Conversar com o Jarvis" },
+  { id: "rapidas", rotulo: "assistente.abaRapidas" },
+  { id: "chat", rotulo: "assistente.abaChat" },
 ];
 
 // ============================================================
@@ -52,20 +54,22 @@ const ORDEM = [
   "metas_total_guardado",
 ];
 
-// Interface de cada pergunta (ícone + rótulo curto do cartão). O texto
-// completo da API vai no title/aria-label e no balão do usuário.
+// Ícone de cada pergunta. Os textos ficam em locales
+// (assistente.perguntas.<id>.rotulo / .texto).
 const PERGUNTAS_UI = {
-  saldo_mes: { Icone: Scale, rotulo: "Qual é o meu saldo deste mês?" },
-  orcamento_status: { Icone: ChartColumn, rotulo: "Estou dentro do orçamento?" },
-  gasto_por_dia: { Icone: CalendarDays, rotulo: "Quanto posso gastar por dia?" },
-  gastos_por_categoria: { Icone: ChartPie, rotulo: "Onde gastei mais este mês?" },
-  comparativo_mes: { Icone: ArrowLeftRight, rotulo: "Como foi este mês comparado ao anterior?" },
-  recorrencias: { Icone: Repeat, rotulo: "Quais gastos fixos saem todo mês?" },
-  meta_faltante: { Icone: Target, rotulo: "Quanto falta para minha meta?" },
-  metas_total_guardado: { Icone: PiggyBank, rotulo: "Quanto já guardei nas metas?" },
+  saldo_mes: { Icone: Scale },
+  orcamento_status: { Icone: ChartColumn },
+  gasto_por_dia: { Icone: CalendarDays },
+  gastos_por_categoria: { Icone: ChartPie },
+  comparativo_mes: { Icone: ArrowLeftRight },
+  recorrencias: { Icone: Repeat },
+  meta_faltante: { Icone: Target },
+  metas_total_guardado: { Icone: PiggyBank },
 };
 
-const AVISO_PADRAO = "Orientação educativa; não substitui um profissional.";
+// Texto do aviso que o back-end devolve (em português). Quando for exatamente
+// esse, exibimos a versão traduzida.
+const AVISO_API = "Orientação educativa; não substitui um profissional.";
 
 function prefereMenosMovimento() {
   return (
@@ -74,9 +78,24 @@ function prefereMenosMovimento() {
   );
 }
 
-// Interface da pergunta: do mapa, ou um fallback com o texto da API.
-function interfaceDe(pergunta) {
-  return PERGUNTAS_UI[pergunta.id] ?? { Icone: Sparkles, rotulo: pergunta.texto };
+// Interface da pergunta: ícone do mapa e rótulo traduzido
+// (se não houver tradução, cai no texto que a API mandou).
+function interfaceDe(pergunta, t) {
+  const Icone = PERGUNTAS_UI[pergunta.id]?.Icone ?? Sparkles;
+  return {
+    Icone,
+    rotulo: t(`assistente.perguntas.${pergunta.id}.rotulo`, {
+      defaultValue: pergunta.texto,
+    }),
+  };
+}
+
+// Texto completo da pergunta no idioma atual
+// (se não houver tradução, cai no texto que a API mandou).
+function textoDaPergunta(pergunta, t) {
+  return t(`assistente.perguntas.${pergunta.id}.texto`, {
+    defaultValue: pergunta.texto,
+  });
 }
 
 function ordenarPerguntas(lista) {
@@ -97,6 +116,8 @@ function parametroOpcao(pergunta) {
 }
 
 function Assistente() {
+  const { t } = useTranslation();
+
   // Conversa compartilhada (persiste entre páginas).
   const {
     mensagens,
@@ -150,7 +171,7 @@ function Assistente() {
       setPerguntasBrutas(lista);
       setErro("");
     } catch (e) {
-      setErro(e.message || "Não foi possível carregar as perguntas.");
+      setErro(e.message || t("assistente.erroPerguntas"));
     } finally {
       setCarregando(false);
     }
@@ -164,7 +185,7 @@ function Assistente() {
         const lista = await assistenteApi.listarPerguntas();
         if (ativo) setPerguntasBrutas(lista);
       } catch (e) {
-        if (ativo) setErro(e.message || "Não foi possível carregar as perguntas.");
+        if (ativo) setErro(e.message || t("assistente.erroPerguntas"));
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -172,7 +193,7 @@ function Assistente() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [t]);
 
   // Rola até o fim: instantâneo ao montar (há histórico), suave nas mensagens
   // novas, no indicador "calculando" e ao terminar a digitação.
@@ -239,7 +260,12 @@ function Assistente() {
     const params = param ? { [param.nome]: valor } : {};
 
     fecharPainel();
-    const resultado = await enviar(pergunta, params, opcao?.rotulo);
+    // O balão do usuário já sai no idioma atual.
+    const resultado = await enviar(
+      { ...pergunta, texto: textoDaPergunta(pergunta, t) },
+      params,
+      opcao?.rotulo,
+    );
 
     // Dados podem ter mudado (meta excluída, etc.): recarrega a lista.
     if (!resultado.ok && (resultado.status === 400 || resultado.status === 404)) {
@@ -258,9 +284,11 @@ function Assistente() {
     : null;
 
   // Aviso fixo: o da última resposta do assistente; o padrão antes da primeira.
-  const aviso =
-    [...mensagens].reverse().find((m) => m.de === "assistente" && m.aviso)
-      ?.aviso ?? AVISO_PADRAO;
+  // O texto que vem do back-end (em português) é trocado pela versão traduzida.
+  const avisoApi = [...mensagens]
+    .reverse()
+    .find((m) => m.de === "assistente" && m.aviso)?.aviso;
+  const aviso = !avisoApi || avisoApi === AVISO_API ? t("assistente.aviso") : avisoApi;
 
   // Na aba do chat o orbe segue o estado do ChatIA; nas demais, o do provider.
   const estadoOrbe = abaAtiva === "chat" ? estadoChat : estado;
@@ -277,15 +305,19 @@ function Assistente() {
         <div className={styles.heroTexto}>
           <h1 className={styles.somenteLeitor}>Jarvis</h1>
           <p className={styles.subtitulo}>
-            Seu assistente financeiro pessoal.
+            {t("assistente.subtitulo")}
             <br />
-            Pergunte, explore e tome decisões melhores.
+            {t("assistente.subtitulo2")}
           </p>
         </div>
       </header>
 
       {/* Abas: perguntas rápidas (padrão) e chat livre (protótipo). */}
-      <div className={styles.abas} role="tablist" aria-label="Modo do assistente">
+      <div
+        className={styles.abas}
+        role="tablist"
+        aria-label={t("assistente.modoAssistente")}
+      >
         {ABAS.map((aba) => (
           <button
             key={aba.id}
@@ -299,7 +331,7 @@ function Assistente() {
             }`}
             onClick={() => setAbaAtiva(aba.id)}
           >
-            {aba.rotulo}
+            {t(aba.rotulo)}
           </button>
         ))}
       </div>
@@ -313,8 +345,13 @@ function Assistente() {
         >
           <ChatIA onEstadoChange={setEstadoChat} />
         </div>
-      ) : carregando ? (
-        <div className={styles.gradePerguntas} aria-busy="true">
+      )  : carregando ? (
+        <div
+          className={styles.gradePerguntas}
+          role="status"
+          aria-busy="true"
+          aria-label={t("assistente.carregandoPerguntas")}
+        >
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="card skeleton" style={{ height: 96 }} />
           ))}
@@ -327,15 +364,12 @@ function Assistente() {
             className="btn btn-secundario"
             onClick={() => carregarPerguntas({ reiniciar: true })}
           >
-            Tentar novamente
+            {t("comum.tentarNovamente")}
           </button>
         </div>
       ) : perguntas.length === 0 ? (
         <div className={`card ${styles.estado}`}>
-          <p className="texto-secundario">
-            Ainda não há perguntas disponíveis. Registre receitas e gastos,
-            defina um orçamento ou crie uma meta para liberar perguntas.
-          </p>
+          <p className="texto-secundario">{t("assistente.semPerguntas")}</p>
         </div>
       ) : (
         <>
@@ -343,10 +377,10 @@ function Assistente() {
             <div className={styles.perguntasCabecalho}>
               <h2 className={styles.perguntasTitulo}>
                 <Sparkles size={18} aria-hidden="true" />
-                Sugestões para começar
+                {t("assistente.sugestoes")}
               </h2>
               <p className="texto-secundario texto-pequeno">
-                As respostas são calculadas com os seus dados.
+                {t("assistente.calculadoComDados")}
               </p>
             </div>
 
@@ -354,7 +388,7 @@ function Assistente() {
               {perguntas.map((pergunta) => {
                 const ativa = pergunta.id === selecionadaId;
                 const temParametro = Boolean(parametroOpcao(pergunta));
-                const { Icone, rotulo } = interfaceDe(pergunta);
+                const { Icone, rotulo } = interfaceDe(pergunta, t);
                 return (
                   <button
                     key={pergunta.id}
@@ -367,8 +401,8 @@ function Assistente() {
                     disabled={aguardando}
                     aria-pressed={ativa}
                     aria-expanded={temParametro ? ativa : undefined}
-                    title={pergunta.texto}
-                    aria-label={pergunta.texto}
+                    title={textoDaPergunta(pergunta, t)}
+                    aria-label={textoDaPergunta(pergunta, t)}
                   >
                     <span className={styles.cartaoIcone}>
                       <Icone size={20} aria-hidden="true" />
@@ -395,7 +429,9 @@ function Assistente() {
                   className={styles.rotuloParametro}
                   htmlFor="assistente-opcao"
                 >
-                  {paramSelecionado.rotulo}
+                  {t(`assistente.parametros.${paramSelecionado.nome}`, {
+                    defaultValue: paramSelecionado.rotulo,
+                  })}
                 </label>
                 <div className={styles.linhaParametro}>
                   <select
@@ -420,7 +456,7 @@ function Assistente() {
                     }
                     disabled={aguardando}
                   >
-                    Perguntar
+                    {t("assistente.perguntar")}
                   </button>
                   <button
                     type="button"
@@ -428,7 +464,7 @@ function Assistente() {
                     onClick={fecharPainel}
                     disabled={aguardando}
                   >
-                    Cancelar
+                    {t("comum.cancelar")}
                   </button>
                 </div>
               </div>
@@ -440,7 +476,7 @@ function Assistente() {
             role="log"
             aria-live="polite"
             aria-relevant="additions"
-            aria-label="Conversa com o assistente"
+            aria-label={t("assistente.conversaAria")}
           >
             {mensagens.length === 0 && !aguardando ? (
               <div className={styles.vazioConversa}>
@@ -448,8 +484,7 @@ function Assistente() {
                   <Wallet size={22} aria-hidden="true" />
                 </span>
                 <p className={styles.vazioTexto}>
-                  Escolha uma das sugestões acima para começar a conversar com o
-                  Jarvis.
+                  {t("assistente.vazioConversa")}
                 </p>
               </div>
             ) : (
@@ -467,7 +502,7 @@ function Assistente() {
                       J
                     </span>
                     <div className={styles.calculandoBalao}>
-                      Calculando com os seus dados
+                      {t("assistente.calculando")}
                       <span className={styles.pontos} aria-hidden="true">
                         <span />
                         <span />
@@ -490,7 +525,7 @@ function Assistente() {
                 disabled={aguardando}
               >
                 <Trash2 size={16} aria-hidden="true" />
-                Limpar conversa
+                {t("assistente.limparConversa")}
               </button>
             </div>
           )}
@@ -506,4 +541,4 @@ function Assistente() {
   );
 }
 
-export default Assistente;
+export default Assistente

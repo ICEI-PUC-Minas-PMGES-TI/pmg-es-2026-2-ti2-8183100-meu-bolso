@@ -17,14 +17,22 @@
 // A função não altera a lista recebida.
 // ============================================================
 
+import i18n from "../../i18n";
+import { dataCompleta } from "../../utils/DatasMeta";
+
+// `rotulo` é chave de idioma: use t(opcao.rotulo).
 export const OPCOES_ORDENACAO_METAS = [
-  { valor: "prioridade", rotulo: "Prioridade" },
-  { valor: "prazo", rotulo: "Prazo" },
-  { valor: "progresso", rotulo: "Progresso" },
+  { valor: "prioridade", rotulo: "metas.ordenacao.prioridade" },
+  { valor: "prazo", rotulo: "metas.ordenacao.prazo" },
+  { valor: "progresso", rotulo: "metas.ordenacao.progresso" },
 ];
 export const ORDENACAO_METAS_PADRAO = "prioridade";
 
-export const ROTULO_PRIORIDADE = { alta: "Alta", media: "Média", baixa: "Baixa" };
+export const ROTULO_PRIORIDADE = {
+  alta: "metas.prioridade.alta",
+  media: "metas.prioridade.media",
+  baixa: "metas.prioridade.baixa",
+};
 const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2 };
 
 // Percentual de 0 a 100.
@@ -75,19 +83,15 @@ export function descreverPrazo(prazo, hoje = hojeLocal()) {
   const alvo = String(prazo).slice(0, 10);
   const dias = Math.round((paraData(alvo) - paraData(hoje)) / 86_400_000);
   const [ano, mes, dia] = alvo.split("-");
-  const data = `${dia}/${mes}/${ano}`;
+const data = dataCompleta(alvo);
 
-  if (dias < 0) {
-    const n = -dias;
-    return { data, texto: `${data} · venceu há ${n} ${n === 1 ? "dia" : "dias"}`, vencido: true, dias };
-  }
-  if (dias === 0) return { data, texto: `${data} · vence hoje`, vencido: false, dias };
-  return {
-    data,
-    texto: `${data} · ${dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`}`,
-    vencido: false,
-    dias,
-  };
+if (dias < 0) {
+  return { data, texto: i18n.t("metas.prazoVenceu", { data, count: -dias }), vencido: true, dias };
+}
+if (dias === 0) {
+  return { data, texto: i18n.t("metas.prazoHoje", { data }), vencido: false, dias };
+}
+return { data, texto: i18n.t("metas.prazoFalta", { data, count: dias }), vencido: false, dias };
 }
 
 function paraData(iso) {

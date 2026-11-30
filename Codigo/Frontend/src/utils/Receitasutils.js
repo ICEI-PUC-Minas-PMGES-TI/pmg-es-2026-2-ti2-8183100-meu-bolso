@@ -8,7 +8,8 @@
    DATAS
    Datas viajam como texto "AAAA-MM-DD" e meses como "AAAA-MM".
    ======================================== */
-
+import { formatadorData, formatadorNumero, localeAtual, mesExtenso } from "./localizacao";
+import { nomeCategoria } from "./Categorias";
 export const NOMES_MESES = [
   "Janeiro",
   "Fevereiro",
@@ -37,8 +38,9 @@ export function mesAtualChave() {
 }
 
 export function formatarMesExtenso(chave) {
-  const [ano, mes] = chave.split("-");
-  return `${NOMES_MESES[Number(mes) - 1]} de ${ano}`;
+
+  const texto = mesExtenso(chave);
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function mudarMes(chave, delta) {
@@ -58,8 +60,10 @@ export function dataDaOcorrencia(mes, dia) {
 }
 
 export function formatarData(dataISO) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}/${mes}/${ano}`;
+  const [ano, mes, dia] = dataISO.split("-").map(Number);
+  return formatadorData({ day: "2-digit", month: "2-digit", year: "numeric" }).format(
+    new Date(ano, mes - 1, dia),
+);
 }
 
 /* ========================================
@@ -127,11 +131,9 @@ export function comProjecoes(receitas = [], recorrencias = [], mesLimite) {
    ======================================== */
 
 export function formatarMoeda(valor) {
-  return Number(valor).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
+  return formatadorNumero({ style: "currency", currency: "BRL" }).format(Number(valor));
+  };
+
 
 /**
  * Converte o texto digitado em número.
@@ -280,8 +282,9 @@ export const OPCOES_ORDENACAO = [
 const COMPARADORES = {
   data: (a, b) => a.data.localeCompare(b.data),
   valor: (a, b) => a.valor - b.valor,
-  categoria: (a, b) => a.categoria.localeCompare(b.categoria, "pt-BR"),
-  carteira: (a, b) => a.carteira.localeCompare(b.carteira, "pt-BR"),
+  categoria: (a, b) =>
+    nomeCategoria(a.categoria).localeCompare(nomeCategoria(b.categoria), localeAtual()),
+  carteira: (a, b) => a.carteira.localeCompare(b.carteira, localeAtual()),
 };
 
 export function ordenarReceitas(receitas, { campo, direcao }) {

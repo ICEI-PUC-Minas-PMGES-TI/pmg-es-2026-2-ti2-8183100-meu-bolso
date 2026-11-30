@@ -7,7 +7,7 @@ import {
   Coins,
   ChevronRight,
 } from "lucide-react";
-
+import { useTranslation } from "react-i18next";
 import CarteiraVisual from "../../components/CarteiraVisual/CarteiraVisual";
 import CartaoVisual from "../../components/CartaoVisual/CartaoVisual";
 import CarteiraFisica from "../../components/CarteiraFisica/CarteiraFisica";
@@ -17,7 +17,9 @@ import ModalAdicionar from "../../components/ModalAdicionar/ModalAdicionar";
 import ModalCedulas from "../../components/ModalCedulas/ModalCedulas";
 
 import { formatarBRL } from "./carteirasMock";
-
+import { nomeCategoria } from "../../utils/Categorias";
+import { formatadorData } from "../../utils/localizacao";
+import i18n from "../../i18n";
 import { BANCOS, bancoDe, chaveDoBanco, FUNDO_LOGO } from "../../data/bancos";
 import { posicaoEfetiva, ORDEM_POSICAO } from "../../data/posicaoContas";
 import { faturaAtualCartao, totalFaturasCartoes } from "../../data/faturaCartao";
@@ -30,6 +32,27 @@ import { obterCarteiras, salvarCarteiras, obterMovimentacoes } from "../../servi
 
 import styles from "./Carteiras.module.css";
 
+
+// Dia e mês curtos no idioma atual (ex.: "29 nov." / "Nov 29").
+function formatarDiaMes(data) {
+  return formatadorData({ day: "2-digit", month: "short" }).format(data);
+}
+
+// Movimentações de dinheiro em espécie são guardadas com descrição/categoria em
+// português (valores estáveis). Aqui elas são traduzidas só para exibir.
+function traduzirMovDinheiro(m) {
+  const descricoes = {
+    "Entrada em dinheiro": "carteiras.movEntradaDinheiro",
+    "Retirada em dinheiro": "carteiras.movRetiradaDinheiro",
+  };
+  return {
+    ...m,
+    descricao: descricoes[m.descricao] ? i18n.t(descricoes[m.descricao]) : m.descricao,
+    categoria: m.categoria === "Dinheiro" ? i18n.t("carteiras.categoriaDinheiro") : m.categoria,
+    // movimentações novas trazem dataISO; as antigas mantêm o texto já salvo
+    data: m.dataISO ? formatarDiaMes(new Date(m.dataISO)) : m.data,
+  };
+}
 // Normaliza a lista de dinheiro em espécie (cada item ganha contagem/saldo).
 // A lista da API ainda se chama `dinheiroEReservas`, mas o tipo "reserva" foi
 // removido: itens antigos desse tipo (que nunca apareciam na tela) são
@@ -41,8 +64,7 @@ function normalizarListaDinheiro(lista) {
 }
 
 function Carteiras() {
-  const navigate = useNavigate();
-
+  const { t } = useTranslation();
   const [itemSelecionado, setItemSelecionado] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [painelContasAberto, setPainelContasAberto] = useState(false);
@@ -168,7 +190,8 @@ function Carteiras() {
       id: Date.now(),
       descricao: entrada ? "Entrada em dinheiro" : "Retirada em dinheiro",
       categoria: "Dinheiro",
-      data: new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }),
+      data: formatarDiaMes(new Date()),
+      dataISO: new Date().toISOString(),
       valor: entrada ? valor : -valor,
       entrada,
     };
@@ -269,14 +292,14 @@ function Carteiras() {
 
   const movimentacoes =
     itemSelecionado?.tipo === "dinheiro"
-      ? movsDinheiro
+      ? movsDinheiro.map(traduzirMovDinheiro)
       : movimentacoesDoItem(itemSelecionado, historico, cartoes).slice(0, 50);
 
   if (erroCarga) {
     return (
       <div className={styles.carteiras}>
         <p className="texto-secundario" role="alert">
-          Não foi possível carregar sua carteira. Recarregue a página.
+          <p className="texto-secundario">{t("carteiras.carregando")}</p>
         </p>
       </div>
     );
@@ -298,21 +321,20 @@ function Carteiras() {
     <div className={styles.carteiras}>
       {conflito && (
         <p className="texto-secundario" role="alert">
-          Sua carteira foi alterada em outra tela. Recarregue a página para continuar.
+            {t("carteiras.conflito")}
         </p>
       )}
       {erroSalvar && (
         <p className="texto-secundario" role="alert">
-          Não foi possível salvar. Tentando novamente na próxima alteração.
+          {t("carteiras.erroSalvar")}
         </p>
       )}
       <div className={styles.topo}>
         <div>
-          <span className={styles.rotulo}>CARTEIRA</span>
-          <h1>Seu dinheiro, no seu controle.</h1>
+          <span className={styles.rotulo}>{t("carteiras.rotulo")}</span>
+          <h1>{t("carteiras.titulo")}</h1>
           <p className="texto-secundario">
-            Acompanhe suas finanças, organize seus objetivos e construa o futuro
-            que você quer.
+            {t("carteiras.subtitulo")}
           </p>
         </div>
 
@@ -326,9 +348,9 @@ function Carteiras() {
         <div className={styles.secaoTopo}>
           <div className={styles.secaoTitulo}>
             <CreditCard size={18} />
-            <h2>Sua carteira</h2>
+            <h2>{t("carteiras.suaCarteira")}</h2>
             <span className={styles.contador}>
-              {cartoes.length} {cartoes.length === 1 ? "cartão" : "cartões"}
+              {t("carteiras.cartoes", { count: cartoes.length })}
             </span>
           </div>
 
@@ -342,13 +364,13 @@ function Carteiras() {
             }}
           >
             <Plus size={16} />
-            Adicionar
+            {t("comum.adicionar")}
           </button>
         </div>
 
         {cartoes.length === 0 ? (
           <div className={`card ${styles.vazio}`}>
-            <p className="texto-secundario">Nenhum cartão cadastrado.</p>
+            <p className="texto-secundario">{t("carteiras.nenhumCartao")}</p>
           </div>
         ) : (
           <CarteiraFisica
@@ -369,7 +391,7 @@ function Carteiras() {
 
         {cartoes.length > 0 && (
           <p className={styles.carteiraLegenda}>
-            Seus cartões, contas e dinheiro em um só lugar.
+            {t("carteiras.legenda")}
           </p>
         )}
       </section>
@@ -381,7 +403,7 @@ function Carteiras() {
               <Coins size={22} />
             </span>
             <div className={styles.resumoInfo}>
-              <span className={styles.resumoRotulo}>Saldo nas contas</span>
+            <span className={styles.resumoRotulo}>{t("carteiras.saldoContas")}</span>
               <strong className={styles.resumoValor}>
                 {formatarBRL(saldoContas)}
               </strong>
@@ -394,7 +416,7 @@ function Carteiras() {
               <CreditCard size={22} />
             </span>
             <div className={styles.resumoInfo}>
-              <span className={styles.resumoRotulo}>Faturas dos cartões</span>
+              <span className={styles.resumoRotulo}>{t("carteiras.faturasCartoes")}</span>
               <strong className={styles.resumoValor}>
                 {formatarBRL(faturasCartoes)}
               </strong>
@@ -404,10 +426,9 @@ function Carteiras() {
         </div>
 
         <Secao
-          titulo="Contas"
+          titulo={t("carteiras.contas")}
           icone={Landmark}
-          vazio="Nenhuma conta cadastrada."
-          className={styles.secaoContas}
+          vazio={t("carteiras.nenhumaConta")}
           acao={
             <span
               className={styles.verTodas}
@@ -421,7 +442,7 @@ function Carteiras() {
                 }
               }}
             >
-              Ver todas <ChevronRight size={14} />
+              {t("carteiras.verTodas")} <ChevronRight size={14} />
             </span>
           }
         >
@@ -445,10 +466,9 @@ function Carteiras() {
 
         {/* Seção: Dinheiro (em espécie) */}
         <Secao
-          titulo="Dinheiro"
+          titulo={t("carteiras.dinheiro")}
           icone={Coins}
-          vazio="Nenhum dinheiro cadastrado."
-          className={styles.secaoDinheiro}
+          vazio={t("carteiras.nenhumDinheiro")}
         >
           {dinheiroEReservas
             .filter((item) => item.tipo === "dinheiro")
@@ -564,9 +584,10 @@ function Secao({ titulo, icone: Icone, vazio, children, className = "", acao = n
 /** Item clicável da carteira: representação visual + rótulo e saldo.
  *  `semRodape` oculta o texto abaixo (usado dentro do corpo da carteira). */
 function ItemCarteira({ item, selecionado, onSelecionar, semRodape = false }) {
+  const { t } = useTranslation();
   const valorRodape =
     item.subtipo === "credito"
-      ? `Fatura ${formatarBRL(faturaAtualCartao(item))}`
+      ? t("carteiras.fatura", { valor: formatarBRL(faturaAtualCartao(item)) })
       : item.saldo != null
       ? formatarBRL(item.saldo)
       : "";
@@ -587,7 +608,7 @@ function ItemCarteira({ item, selecionado, onSelecionar, semRodape = false }) {
           onSelecionar();
         }
       }}
-      aria-label={`Abrir detalhes de ${item.apelido}`}
+      aria-label={t("carteiras.abrirDetalhes", { nome: item.apelido })}
     >
       <CartaoVisual cartao={item} />
 
@@ -617,8 +638,8 @@ function paraLinhaDoExtrato(m) {
   return {
     id: m.id,
     descricao: m.descricao,
-    categoria: m.categoria,
-    data: new Date(`${m.data}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }),
+    categoria: nomeCategoria(m.categoria),
+    data: formatarDiaMes(new Date(`${m.data}T00:00:00`)),
     valor: Number(m.valor),
     entrada: Boolean(m.entrada),
   };
@@ -645,9 +666,10 @@ function movimentacoesDoItem(item, historico, cartoes) {
  * com a última movimentação. Apenas apresentação; não altera dados.
  */
 function CardConta({ item, selecionado, onSelecionar, ultimaMov = null }) {
+  const { t } = useTranslation();
   const chave = chaveBanco(item);
   const banco = bancoDe(chave);
-  const nomeExibido = item.apelido || item.nome || banco?.nome || "Conta";
+  const nomeExibido = item.apelido || item.nome || banco?.nome || t("carteiras.conta");
 
   // Fundo do círculo da logo: exceções de contraste (BTG, Caixa) ou tom da cor.
   const fundoLogo = chave ? FUNDO_LOGO[chave] : null;
@@ -661,11 +683,11 @@ function CardConta({ item, selecionado, onSelecionar, ultimaMov = null }) {
     : { backgroundColor: `${banco?.cor}1A` };
 
   const rotuloPosicao = {
-    principal: "Conta principal",
-    secundaria: "Conta secundária",
-    terciaria: "Conta terciária",
+    principal: t("carteiras.contaPrincipal"),
+    secundaria: t("carteiras.contaSecundaria"),
+    terciaria: t("carteiras.contaTerciaria"),
   };
-  const subtitulo = rotuloPosicao[item.posicaoEfetiva ?? item.posicao] || "Conta";
+  const subtitulo = rotuloPosicao[item.posicaoEfetiva ?? item.posicao] || t("carteiras.conta");
 
   const valor = formatarBRL(item.saldo);
 
@@ -683,7 +705,7 @@ function CardConta({ item, selecionado, onSelecionar, ultimaMov = null }) {
           onSelecionar();
         }
       }}
-      aria-label={`Abrir detalhes de ${nomeExibido}`}
+      aria-label={t("carteiras.abrirDetalhes", { nome: nomeExibido })}
     >
       {banco ? (
         <span
@@ -722,9 +744,9 @@ function CardConta({ item, selecionado, onSelecionar, ultimaMov = null }) {
       {mov ? (
         <div className={styles.contaRodape}>
           <span className={styles.contaRodapeTexto}>
-            Última movimentação
+            {t("carteiras.ultimaMov")}
             <br />
-            {mov.data} · {mov.entrada ? "Entrada" : "Saída"}
+            {mov.data} · {mov.entrada ? t("carteiras.entrada") : t("carteiras.saida")}
           </span>
           <ChevronRight size={16} className={styles.contaSeta} />
         </div>
@@ -738,6 +760,7 @@ function CardConta({ item, selecionado, onSelecionar, ultimaMov = null }) {
  * Os botões Adicionar/Retirar abrem o modal de contagem de cédulas/moedas.
  */
 function CardDinheiro({ item, onAdicionar, onRetirar }) {
+  const { t } = useTranslation();
   return (
     <div className={styles.cardDinheiro}>
       <CarteiraVisual
@@ -753,14 +776,14 @@ function CardDinheiro({ item, onAdicionar, onRetirar }) {
           className={`${styles.dinheiroBtn} ${styles.dinheiroBtnPreenchido}`}
           onClick={onAdicionar}
         >
-          Adicionar
+          {t("comum.adicionar")}
         </button>
         <button
           type="button"
           className={`${styles.dinheiroBtn} ${styles.dinheiroBtnContorno}`}
           onClick={onRetirar}
         >
-          Retirar
+          {t("carteiras.retirar")}
         </button>
       </div>
     </div>
@@ -769,6 +792,7 @@ function CardDinheiro({ item, onAdicionar, onRetirar }) {
 
 /** Card "Adicionar conta" no padrão da referência. */
 function CardAdicionarConta({ onClick }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -782,8 +806,8 @@ function CardAdicionarConta({ onClick }) {
         <ChevronRight size={18} className={styles.contaSeta} />
       </div>
       <div className={styles.contaInfo}>
-        <strong className={styles.contaNome}>Adicionar conta</strong>
-        <span className={styles.contaSub}>Conecte outro banco</span>
+        <strong className={styles.contaNome}>{t("carteiras.adicionarConta")}</strong>
+        <span className={styles.contaSub}>{t("carteiras.conecteBanco")}</span>
       </div>
     </button>
   );

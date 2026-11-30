@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { X, CreditCard, Landmark, Wallet } from "lucide-react";
 import { BANCOS, bancoDe } from "../../data/bancos";
 import styles from "./ModalAdicionar.module.css";
@@ -20,10 +21,11 @@ const OPCOES_BANCO = Object.keys(BANCOS)
  *  - contas: lista de contas já cadastradas (para os seletores)
  *  - itemEditando: item existente para edição (ou null para adicionar)
  */
+// Textos de cada tipo vêm do idioma (chaves em carteirasModal).
 const tiposDisponiveis = [
-  { tipo: "cartao", nome: "Cartão", descricao: "Crédito ou débito", icone: CreditCard },
-  { tipo: "conta", nome: "Conta bancária", descricao: "Conta corrente ou pagamento", icone: Landmark },
-  { tipo: "dinheiro", nome: "Dinheiro físico", descricao: "Espécie na carteira", icone: Wallet },
+  { tipo: "cartao", icone: CreditCard, nome: "carteirasModal.tipoCartaoNome", descricao: "carteirasModal.tipoCartaoDesc" },
+  { tipo: "conta", icone: Landmark, nome: "carteirasModal.tipoContaNome", descricao: "carteirasModal.tipoContaDesc" },
+  { tipo: "dinheiro", icone: Wallet, nome: "carteirasModal.tipoDinheiroNome", descricao: "carteirasModal.tipoDinheiroDesc" },
 ];
 
 const formInicial = {
@@ -81,6 +83,7 @@ function formDoItem(item) {
 }
 
 function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [], itemEditando = null, tipoInicial = null }) {
+  const { t } = useTranslation();
   const editando = Boolean(itemEditando);
   // Estado inicializado a partir das props. O componente é remontado via
   // `key` no pai sempre que muda o alvo (adicionar x editar um item), então
@@ -116,12 +119,23 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
     setErros((e) => (e[campo] ? { ...e, [campo]: undefined } : e));
   }
 
+  // Aceita "1.234,56" (pt) e "1,234.56" / "38.9" (en): quando os dois separadores
+  // aparecem, o último é o decimal.
   function converterValor(texto) {
     if (texto === "" || texto == null) return undefined;
-    const limpo = String(texto)
-      .replace(/[^\d,.-]/g, "")
-      .replace(/\./g, "")
-      .replace(",", ".");
+    let limpo = String(texto).replace(/[^\d,.-]/g, "");
+    const virgula = limpo.lastIndexOf(",");
+    const ponto = limpo.lastIndexOf(".");
+    if (virgula > -1 && ponto > -1) {
+      limpo =
+        virgula > ponto
+          ? limpo.replace(/\./g, "").replace(",", ".")
+          : limpo.replace(/,/g, "");
+    } else if (virgula > -1) {
+      limpo = limpo.replace(",", ".");
+    } else if (/^-?\d{1,3}(\.\d{3})+$/.test(limpo)) {
+      limpo = limpo.replace(/\./g, ""); // "1.234" = mil duzentos e trinta e quatro
+    }
     const n = parseFloat(limpo);
     return Number.isFinite(n) ? n : undefined;
   }
@@ -136,7 +150,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
       const limite = converterValor(form.limite);
       return {
         ...base,
-        apelido: form.apelido.trim() || "Cartão",
+        apelido: form.apelido.trim() || t("carteiras.padraoCartao"),
         subtipo: form.subtipo,
         ...(form.banco ? { banco: form.banco } : {}),
         ...(form.bandeira ? { bandeira: form.bandeira } : {}),
@@ -161,7 +175,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
           : form.instituicao.trim();
       return {
         ...base,
-        apelido: form.apelido.trim() || "Conta",
+        apelido: form.apelido.trim() || t("carteiras.conta"),
         ...(form.banco ? { banco: form.banco } : {}),
         ...(instituicao ? { instituicao } : {}),
         saldo: converterValor(form.saldo) ?? 0,
@@ -172,7 +186,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
     // dinheiro
     return {
       ...base,
-      apelido: form.apelido.trim() || "Dinheiro",
+      apelido: form.apelido.trim() || t("carteiras.dinheiro"),
       saldo: converterValor(form.valor) ?? 0,
     };
   }
@@ -180,17 +194,17 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
   // Valida os campos obrigatórios do cartão. Retorna um mapa campo->mensagem.
   function validarCartao() {
     const e = {};
-    if (!form.apelido.trim()) e.apelido = "Informe um apelido.";
-    if (!form.subtipo) e.subtipo = "Escolha o tipo do cartão.";
-    if (!form.banco) e.banco = "Selecione o banco.";
-    if (!form.bandeira) e.bandeira = "Selecione a bandeira.";
+    if (!form.apelido.trim()) e.apelido = t("carteirasModal.erroApelido");
+    if (!form.subtipo) e.subtipo = t("carteirasModal.erroTipoCartao");
+    if (!form.banco) e.banco = t("carteirasModal.erroBanco");
+    if (!form.bandeira) e.bandeira = t("carteirasModal.erroBandeira");
     if (!/^\d{4}$/.test(form.ultimosDigitos))
-      e.ultimosDigitos = "Informe os 4 últimos dígitos.";
+      e.ultimosDigitos = t("carteirasModal.erroDigitos");
     // Limite obrigatório no crédito: precisa ser um número maior que zero.
     if (form.subtipo === "credito") {
       const limite = converterValor(form.limite);
       if (limite == null || limite <= 0)
-        e.limite = "Informe um limite maior que zero";
+        e.limite = t("carteirasModal.erroLimite");
     }
     return e;
   }
@@ -198,8 +212,8 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
   // Obrigatórios da conta: apelido e banco.
   function validarConta() {
     const e = {};
-    if (!form.apelido.trim()) e.apelido = "Informe um apelido.";
-    if (!form.banco) e.banco = "Selecione o banco.";
+    if (!form.apelido.trim()) e.apelido = t("carteirasModal.erroApelido");
+    if (!form.banco) e.banco = t("carteirasModal.erroBanco");
     return e;
   }
 
@@ -218,10 +232,10 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
   }
 
   const tituloModal = editando
-    ? "Editar item"
+    ? t("carteirasModal.editarItem")
     : tipoSelecionado
-    ? "Dados básicos"
-    : "O que você quer adicionar?";
+    ? t("carteirasModal.dadosBasicos")
+    : t("carteirasModal.oQueAdicionar");
 
   return (
     <div className={styles.overlay} onClick={fecharResetando}>
@@ -229,7 +243,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-label={editando ? "Editar item da carteira" : "Adicionar à carteira"}
+        aria-label={editando ? t("carteirasModal.ariaEditar") : t("carteirasModal.ariaAdicionar")}
         onClick={(e) => e.stopPropagation()}
       >
         <header className={styles.cabecalho}>
@@ -238,7 +252,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
             className={styles.botaoFechar}
             type="button"
             onClick={fecharResetando}
-            aria-label="Fechar"
+            aria-label={t("comum.fechar")}
           >
             <X size={20} />
           </button>
@@ -272,8 +286,10 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
                   <span className={styles.opcaoIcone}>
                     <Icone size={22} />
                   </span>
-                  <strong>{opcao.nome}</strong>
-                  <span className={styles.opcaoDescricao}>{opcao.descricao}</span>
+                  <strong>{t(opcao.nome)}</strong>
+                  <span className={styles.opcaoDescricao}>
+                    {t(opcao.descricao)}
+                  </span>
                 </button>
               );
             })}
@@ -298,11 +314,11 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
                   className={styles.btnVoltar}
                   onClick={() => setTipoSelecionado(null)}
                 >
-                  Voltar
+                  {t("comum.voltar")}
                 </button>
               )}
               <button type="submit" className={styles.btnSalvar}>
-                Salvar
+                {t("comum.salvar")}
               </button>
             </div>
           </form>
@@ -313,6 +329,7 @@ function ModalAdicionar({ aberto, onFechar, onSalvar, contas = [], cartoes = [],
 }
 
 function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
+  const { t } = useTranslation();
   const temContas = contas.length > 0;
   // classe do campo (adiciona borda vermelha quando há erro)
   const cls = (campo) =>
@@ -321,11 +338,11 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
   return (
     <>
       <div className={cls("apelido")}>
-        <label htmlFor="apelido">Apelido</label>
+        <label htmlFor="apelido">{t("carteirasModal.apelido")}</label>
         <input
           id="apelido"
           type="text"
-          placeholder="Ex: Nubank, Carteira..."
+          placeholder={t("carteirasModal.apelidoPlaceholder")}
           value={form.apelido}
           onChange={(e) => atualizar("apelido", e.target.value)}
         />
@@ -337,14 +354,14 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
       {tipo === "cartao" && (
         <>
           <div className={cls("subtipo")}>
-            <label htmlFor="subtipo">Tipo do cartão</label>
+            <label htmlFor="subtipo">{t("carteirasModal.tipoDoCartao")}</label>
             <select
               id="subtipo"
               value={form.subtipo}
               onChange={(e) => atualizar("subtipo", e.target.value)}
             >
-              <option value="credito">Crédito</option>
-              <option value="debito">Débito</option>
+              <option value="credito">{t("carteirasModal.credito")}</option>
+              <option value="debito">{t("carteirasModal.debito")}</option>
             </select>
             {erros.subtipo && (
               <span className={styles.mensagemErro}>{erros.subtipo}</span>
@@ -352,21 +369,21 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
           </div>
 
           <div className={cls("banco")}>
-            <label htmlFor="banco">Banco</label>
+            <label htmlFor="banco">{t("carteirasModal.banco")}</label>
             <select
               id="banco"
               value={form.banco}
               onChange={(e) => atualizar("banco", e.target.value)}
             >
               <option value="" disabled>
-                Selecione
+                {t("carteirasModal.selecione")}
               </option>
               {OPCOES_BANCO.map((b) => (
                 <option key={b.chave} value={b.chave}>
                   {b.nome}
                 </option>
               ))}
-              <option value="outro">Outro banco</option>
+              <option value="outro">{t("carteiras.outroBanco")}</option>
             </select>
             {erros.banco && (
               <span className={styles.mensagemErro}>{erros.banco}</span>
@@ -374,30 +391,30 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
           </div>
 
           <div className={styles.campo}>
-            <label htmlFor="titular">Nome do titular (opcional)</label>
+            <label htmlFor="titular">{t("carteirasModal.titular")}</label>
             <input
               id="titular"
               type="text"
-              placeholder="Como está impresso no cartão"
+              placeholder={t("carteirasModal.titularPlaceholder")}
               value={form.titular}
               onChange={(e) => atualizar("titular", e.target.value)}
             />
           </div>
 
           <div className={cls("bandeira")}>
-            <label htmlFor="bandeira">Bandeira</label>
+            <label htmlFor="bandeira">{t("carteirasModal.bandeira")}</label>
             <select
               id="bandeira"
               value={form.bandeira}
               onChange={(e) => atualizar("bandeira", e.target.value)}
             >
               <option value="" disabled>
-                Selecione
+                {t("carteirasModal.selecione")}
               </option>
               <option value="visa">Visa</option>
               <option value="mastercard">Mastercard</option>
               <option value="elo">Elo</option>
-              <option value="outra">Outra</option>
+              <option value="outra">{t("carteirasModal.outra")}</option>
             </select>
             {erros.bandeira && (
               <span className={styles.mensagemErro}>{erros.bandeira}</span>
@@ -405,7 +422,7 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
           </div>
 
           <div className={cls("ultimosDigitos")}>
-            <label htmlFor="digitos">4 últimos dígitos</label>
+            <label htmlFor="digitos">{t("carteirasModal.ultimosDigitos")}</label>
             <input
               id="digitos"
               type="text"
@@ -430,12 +447,12 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
           {/* Limite: apenas para crédito */}
           {form.subtipo === "credito" && (
             <div className={cls("limite")}>
-              <label htmlFor="limite">Limite</label>
+              <label htmlFor="limite">{t("carteirasModal.limite")}</label>
               <input
                 id="limite"
                 type="text"
                 inputMode="decimal"
-                placeholder="R$ 0,00"
+                placeholder={t("carteirasModal.placeholderValor")}
                 value={form.limite}
                 onChange={(e) => atualizar("limite", e.target.value)}
               />
@@ -447,7 +464,7 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
 
           {/* Conta associada (crédito e débito) */}
           <div className={styles.campo}>
-            <label htmlFor="contaCartao">Conta associada (opcional)</label>
+            <label htmlFor="contaCartao">{t("carteirasModal.contaAssociada")}</label>
             <select
               id="contaCartao"
               value={form.contaId}
@@ -455,7 +472,7 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
               disabled={!temContas}
             >
               <option value="">
-                {temContas ? "Nenhuma" : "Cadastre uma conta primeiro"}
+                {temContas ? t("carteirasModal.nenhuma") : t("carteirasModal.cadastreConta")}
               </option>
               {contas.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -466,21 +483,21 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
           </div>
 
           <div className={styles.campo}>
-            <label htmlFor="posicaoCartao">Posição na carteira (opcional)</label>
+            <label htmlFor="posicaoCartao">{t("carteirasModal.posicaoNaCarteira")}</label>
             <select
               id="posicaoCartao"
               value={form.posicao}
               onChange={(e) => atualizar("posicao", e.target.value)}
             >
-              <option value="principal">Principal</option>
-              <option value="secundaria">Secundária</option>
-              <option value="terciaria">Terciária</option>
-              <option value="">Não destacar</option>
+              <option value="principal">{t("carteirasContas.principal")}</option>
+              <option value="secundaria">{t("carteirasContas.secundaria")}</option>
+              <option value="terciaria">{t("carteirasContas.terciaria")}</option>
+              <option value="">{t("carteirasModal.naoDestacar")}</option>
             </select>
           </div>
 
           <p className={styles.aviso}>
-            Não pedimos o número completo, o CVV nem a senha do cartão.
+            {t("carteirasModal.avisoSeguranca")}
           </p>
         </>
       )}
@@ -488,46 +505,46 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
       {tipo === "conta" && (
         <>
           <div className={cls("banco")}>
-            <label htmlFor="bancoConta">Banco</label>
+            <label htmlFor="bancoConta">{t("carteirasModal.banco")}</label>
             <select
               id="bancoConta"
               value={form.banco}
               onChange={(e) => atualizar("banco", e.target.value)}
             >
               <option value="" disabled>
-                Selecione
+                {t("carteirasModal.selecione")}
               </option>
               {OPCOES_BANCO.map((b) => (
                 <option key={b.chave} value={b.chave}>
                   {b.nome}
                 </option>
               ))}
-              <option value="outro">Outro banco</option>
+              <option value="outro">{t("carteiras.outroBanco")}</option>
             </select>
             {erros.banco && (
               <span className={styles.mensagemErro}>{erros.banco}</span>
             )}
           </div>
           <div className={styles.campo}>
-            <label htmlFor="posicao">Posição na carteira (opcional)</label>
+            <label htmlFor="posicao">{t("carteirasModal.posicaoNaCarteira")}</label>
             <select
               id="posicao"
               value={form.posicao}
               onChange={(e) => atualizar("posicao", e.target.value)}
             >
-              <option value="principal">Principal</option>
-              <option value="secundaria">Secundária</option>
-              <option value="terciaria">Terciária</option>
-              <option value="">Não destacar</option>
+              <option value="principal">{t("carteirasContas.principal")}</option>
+              <option value="secundaria">{t("carteirasContas.secundaria")}</option>
+              <option value="terciaria">{t("carteirasContas.terciaria")}</option>
+              <option value="">{t("carteirasModal.naoDestacar")}</option>
             </select>
           </div>
           <div className={styles.campo}>
-            <label htmlFor="saldo">Saldo inicial (opcional)</label>
+            <label htmlFor="saldo">{t("carteirasModal.saldoInicial")}</label>
             <input
               id="saldo"
               type="text"
               inputMode="decimal"
-              placeholder="R$ 0,00"
+              placeholder={t("carteirasModal.placeholderValor")}
               value={form.saldo}
               onChange={(e) => atualizar("saldo", e.target.value)}
             />
@@ -537,12 +554,12 @@ function CamposPorTipo({ tipo, form, atualizar, contas, erros = {} }) {
 
       {tipo === "dinheiro" && (
         <div className={styles.campo}>
-          <label htmlFor="valor">Valor em espécie</label>
+          <label htmlFor="valor">{t("carteirasModal.valorEspecie")}</label>
           <input
             id="valor"
             type="text"
             inputMode="decimal"
-            placeholder="R$ 0,00"
+            placeholder={t("carteirasModal.placeholderValor")}
             value={form.valor}
             onChange={(e) => atualizar("valor", e.target.value)}
           />

@@ -1,13 +1,13 @@
+
 import { Clock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Simulacao.module.css";
 import { formatarHoras, HORAS_TRABALHO_MES } from "./calculoSimulacao";
 
-// Card "Custo em horas de trabalho": traduz o valor da compra em
-// quanto tempo de trabalho ele representa, com base no orçamento do mês
-// (valor por hora = orçamento / 220h). Mostra estado vazio quando não
-// há simulação ou quando o orçamento não está definido.
 function CustoEmHoras({ resultado }) {
+  const { t } = useTranslation();
+
   const horas = resultado?.horasDeTrabalho;
 
   return (
@@ -16,23 +16,28 @@ function CustoEmHoras({ resultado }) {
         <span className={styles.horasIcone}>
           <Clock size={18} aria-hidden="true" />
         </span>
-        <h3>Custo em horas de trabalho</h3>
+
+        <h3>{t("simulacao.custoHorasTitulo")}</h3>
       </div>
 
       {!resultado ? (
         <p className={`texto-secundario ${styles.placeholder}`}>
-          Simule uma compra para ver quanto tempo ela custa.
+          {t("simulacao.custoHorasVazio")}
         </p>
       ) : horas == null ? (
         <p className="texto-secundario">
-          Defina um orçamento mensal na página de Gastos para ver o custo em
-          horas.
+          {t("simulacao.custoHorasSemOrcamento")}
         </p>
       ) : (
         <>
-          <strong className={styles.horasValor}>{formatarHoras(horas)}</strong>
+          <strong className={styles.horasValor}>
+            {formatarHoras(horas)}
+          </strong>
+
           <span className="texto-secundario texto-pequeno">
-            de trabalho, considerando {HORAS_TRABALHO_MES}h por mês
+            {t("simulacao.custoHorasTrabalho", {
+              horas: HORAS_TRABALHO_MES,
+            })}
           </span>
         </>
       )}

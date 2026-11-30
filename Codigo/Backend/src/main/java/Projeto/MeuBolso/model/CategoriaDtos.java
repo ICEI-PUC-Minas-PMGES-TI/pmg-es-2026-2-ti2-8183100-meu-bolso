@@ -14,8 +14,8 @@ public final class CategoriaDtos {
 
     /** Dados que o cliente envia ao criar ou renomear/reicones uma categoria. */
     public record CategoriaRequest(
-        @NotBlank(message = "Informe o nome da categoria.")
-        @Size(max = 40, message = "O nome deve ter no máximo 40 caracteres.") String nome,
+        @NotBlank(message = "{validacao.categoria.nomeObrigatorio}")
+        @Size(max = 40, message = "{validacao.categoria.nomeTamanho}") String nome,
         @Size(max = 40) String icone
     ) {}
 

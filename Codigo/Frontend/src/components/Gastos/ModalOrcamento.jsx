@@ -1,10 +1,12 @@
     import { useState } from "react";
+    import { useTranslation } from "react-i18next";
 
     import { converterValor, valorParaTexto } from "../../utils/Gastosutils";
     import Modal from "./Modal";
     import styles from "../../pages/Gastos/Gastos.module.css";
 
     export default function ModalOrcamento({ orcamentoAtual, mesExtenso, onFechar, onSalvar }) {
+    const { t } = useTranslation();
     const [valor, setValor] = useState(orcamentoAtual > 0 ? valorParaTexto(orcamentoAtual) : "");
     const [erro, setErro] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -16,7 +18,7 @@
         try {
         await onSalvar(novoValor);
         } catch (e) {
-        setErro(e.message || "Não foi possível salvar o orçamento.");
+        setErro(e.message || t("orcamento.erroSalvar"));
         setSalvando(false);
         }
     }
@@ -27,7 +29,7 @@
         const numero = converterValor(valor);
 
         if (!valor.trim() || !Number.isFinite(numero) || numero <= 0) {
-        setErro("Informe um valor maior que zero.");
+        setErro(t("orcamento.informeValorMaior"));
         return;
         }
 
@@ -35,16 +37,19 @@
     }
 
     return (
-        <Modal titulo="Orçamento do mês" onFechar={onFechar} largura={440}>
+        <Modal titulo={t("orcamento.titulo")} onFechar={onFechar} largura={440}>
         <form className={styles["gastos-form-coluna"]} onSubmit={enviar} noValidate>
             <p className="texto-secundario texto-pequeno">
-            Quanto você quer gastar, no máximo, {mesExtenso ? `em ${mesExtenso}` : "neste mês"}.
-            Vale só para este mês; os outros meses têm o próprio orçamento.
+            {t("orcamento.modalTexto", {
+                mes: mesExtenso
+                ? t("orcamento.modalMesEspecifico", { mes: mesExtenso })
+                : t("orcamento.modalMesAtual"),
+            })}
             </p>
 
             <div className="form-group">
             <label className="form-label" htmlFor="orcamento-valor">
-                Valor (R$)
+                {t("orcamento.valorReais")}
             </label>
             <input
                 id="orcamento-valor"
@@ -74,16 +79,16 @@
                 onClick={() => salvar(0)}
                 disabled={salvando}
                 >
-                Remover orçamento
+                {t("orcamento.removerOrcamento")}
                 </button>
             )}
 
             <button type="button" className="btn btn-secundario" onClick={onFechar}>
-                Cancelar
+                {t("comum.cancelar")}
             </button>
 
             <button type="submit" className="btn btn-primario" disabled={salvando}>
-                {salvando ? "Salvando..." : "Salvar"}
+                {salvando ? t("comum.salvando") : t("comum.salvar")}
             </button>
             </div>
         </form>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import i18n from "../../i18n";
 import { listarMetas, gastosApi } from "../../service/Api";
 import { listarCarteirasComSaldo } from "../../service/carteirasStorage";
 
@@ -30,7 +31,7 @@ export function useDadosSimulacao() {
         setMetas(listaMetas ?? []);
         setOrcamentoMensal(Number(orcamento?.valorMensal) || 0);
       } catch (e) {
-        if (ativo) setErro(e?.message ?? "Não foi possível carregar seus dados.");
+        if (ativo) setErro(e?.message ?? i18n.t("simulacao.erroDados"));
       } finally {
         if (ativo) setCarregando(false);
       }

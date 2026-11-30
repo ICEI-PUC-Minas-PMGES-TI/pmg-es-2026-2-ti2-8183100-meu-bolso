@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pencil, Repeat, Trash2 } from "lucide-react";
 
 import {
@@ -20,6 +21,8 @@ import styles from "../../pages/Receitas/Receitas.module.css";
 // ---------- Formulário de edição de uma recorrência ----------
 
 function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) {
+  const { t } = useTranslation();
+
   const [form, setForm] = useState({
     descricao: recorrencia.descricao,
     categoria: recorrencia.categoria,
@@ -78,13 +81,13 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
     const valor = converterValor(form.valor);
     const dia = Number(form.diaDoMes);
 
-    if (!form.descricao.trim()) novosErros.descricao = "Informe a descrição.";
-    if (!form.carteiraId) novosErros.carteira = "Selecione a carteira.";
+    if (!form.descricao.trim()) novosErros.descricao = t("lancamento.informeDescricao");
+    if (!form.carteiraId) novosErros.carteira = t("lancamento.selecioneCarteira");
     if (!form.valor.trim() || !Number.isFinite(valor) || valor <= 0) {
-      novosErros.valor = "Informe um valor maior que zero.";
+      novosErros.valor = t("lancamento.valorMaiorQueZero");
     }
     if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
-      novosErros.diaDoMes = "Use um dia de 1 a 31.";
+      novosErros.diaDoMes = t("recorrencia.diaInvalido");
     }
 
     setErros(novosErros);
@@ -104,7 +107,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
         comentario: form.comentario.trim(),
       });
     } catch (erro) {
-      setErroEnvio(erro.message || "Não foi possível salvar a recorrência.");
+      setErroEnvio(erro.message || t("recorrencia.erroSalvar"));
       setSalvando(false);
     }
   }
@@ -112,13 +115,12 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
   return (
     <form className={styles["receitas-form"]} onSubmit={enviar} noValidate>
       <p className={`texto-secundario texto-pequeno ${styles["receitas-form-campo-largo"]}`}>
-        As mudanças valem para os próximos lançamentos. As receitas já lançadas não são
-        alteradas.
+        {t("recorrencia.notaEdicaoReceita")}
       </p>
 
       <div className={`form-group ${styles["receitas-form-campo-largo"]}`}>
         <label className="form-label" htmlFor="rec-descricao">
-          Descrição
+          {t("lancamento.descricao")}
         </label>
         <input
           id="rec-descricao"
@@ -135,7 +137,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className="form-group">
         <label className="form-label" htmlFor="rec-categoria">
-          Categoria
+          {t("lancamento.categoria")}
         </label>
         <SeletorOpcoes
           id="rec-categoria"
@@ -147,7 +149,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className="form-group">
         <label className="form-label" htmlFor="rec-carteira">
-          Carteira
+          {t("lancamento.carteira")}
         </label>
         <SeletorOpcoes
           id="rec-carteira"
@@ -167,7 +169,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
         />
         {semCarteiras && (
           <span className={styles["receitas-erro-campo"]}>
-            Cadastre uma conta na Carteira antes de registrar receitas.
+            {t("lancamento.contaObrigatoriaReceita")}
           </span>
         )}
         {erros.carteira && (
@@ -177,7 +179,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className="form-group">
         <label className="form-label" htmlFor="rec-valor">
-          Valor (R$)
+          {t("lancamento.valorReais")}
         </label>
         <input
           id="rec-valor"
@@ -192,7 +194,7 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className="form-group">
         <label className="form-label" htmlFor="rec-dia">
-          Dia do mês
+          {t("recorrencia.diaDoMes")}
         </label>
         <input
           id="rec-dia"
@@ -211,7 +213,8 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className={`form-group ${styles["receitas-form-campo-largo"]}`}>
         <label className="form-label" htmlFor="rec-comentario">
-          Comentário <span className="texto-secundario">(opcional)</span>
+          {t("lancamento.comentario")}{" "}
+          <span className="texto-secundario">{t("lancamento.opcional")}</span>
         </label>
         <textarea
           id="rec-comentario"
@@ -235,10 +238,10 @@ function FormRecorrencia({ recorrencia, carteiras = [], onCancelar, onSalvar }) 
 
       <div className={`${styles["receitas-form-acoes"]} ${styles["receitas-form-campo-largo"]}`}>
         <button type="button" className="btn btn-secundario" onClick={onCancelar}>
-          Voltar
+          {t("comum.voltar")}
         </button>
         <button type="submit" className="btn btn-primario" disabled={salvando || semCarteiras}>
-          {salvando ? "Salvando..." : "Salvar alterações"}
+          {salvando ? t("comum.salvando") : t("lancamento.salvarAlteracoes")}
         </button>
       </div>
     </form>
@@ -259,6 +262,8 @@ export default function ModalRecorrencias({
   onExcluir,
   onFechar,
 }) {
+  const { t, i18n } = useTranslation();
+
   const [editandoId, setEditandoId] = useState(null);
   const [erro, setErro] = useState("");
   const [ocupadoId, setOcupadoId] = useState(null);
@@ -267,7 +272,9 @@ export default function ModalRecorrencias({
   const editando = recorrencias.find((rec) => rec.id === editandoId) ?? null;
 
   const ordenadas = [...recorrencias].sort(
-    (a, b) => Number(b.ativa) - Number(a.ativa) || a.descricao.localeCompare(b.descricao, "pt-BR"),
+    (a, b) =>
+      Number(b.ativa) - Number(a.ativa) ||
+      a.descricao.localeCompare(b.descricao, i18n.language),
   );
 
   async function executar(id, acao) {
@@ -277,7 +284,7 @@ export default function ModalRecorrencias({
     try {
       await acao();
     } catch (e) {
-      setErro(e.message || "Não foi possível concluir a ação.");
+      setErro(e.message || t("categorias.erroAcao"));
     } finally {
       setOcupadoId(null);
     }
@@ -286,7 +293,7 @@ export default function ModalRecorrencias({
   function excluir(rec) {
     if (
       !window.confirm(
-        `Excluir a recorrência "${rec.descricao}"? As receitas já lançadas continuam na lista.`,
+        t("recorrencia.confirmarExcluirReceita", { descricao: rec.descricao }),
       )
     ) {
       return;
@@ -297,7 +304,7 @@ export default function ModalRecorrencias({
 
   if (editando) {
     return (
-      <Modal titulo="Editar recorrência" onFechar={onFechar}>
+      <Modal titulo={t("recorrencia.editarTitulo")} onFechar={onFechar}>
         <FormRecorrencia
           recorrencia={editando}
           carteiras={carteiras}
@@ -312,10 +319,9 @@ export default function ModalRecorrencias({
   }
 
   return (
-    <Modal titulo="Receitas recorrentes" onFechar={onFechar} largura={640}>
+    <Modal titulo={t("recorrencia.tituloReceita")} onFechar={onFechar} largura={640}>
       <p className={`texto-secundario texto-pequeno ${styles["receitas-recorrencias-intro"]}`}>
-        Lançadas automaticamente todo mês. Ao pausar, nenhuma nova receita é criada; as já
-        lançadas continuam na lista.
+        {t("recorrencia.introReceita")}
       </p>
 
       {erro && (
@@ -327,10 +333,7 @@ export default function ModalRecorrencias({
       {ordenadas.length === 0 ? (
         <div className={styles["receitas-painel-vazio"]}>
           <Repeat size={28} aria-hidden="true" />
-          <p>
-            Nenhuma receita recorrente ainda. Ao adicionar uma receita, marque “Repetir todo
-            mês”.
-          </p>
+          <p>{t("recorrencia.vazioReceita")}</p>
         </div>
       ) : (
         <ul className={styles["receitas-recorrencias-lista"]}>
@@ -351,14 +354,18 @@ export default function ModalRecorrencias({
                 <div className={styles["receitas-recorrencia-info"]}>
                   <strong>{rec.descricao}</strong>
                   <span>
-                    {formatarMoeda(rec.valor)} · todo dia {rec.diaDoMes} · {rec.carteira}
+                    {t("recorrencia.infoLinha", {
+                      valor: formatarMoeda(rec.valor),
+                      dia: rec.diaDoMes,
+                      carteira: rec.carteira,
+                    })}
                   </span>
                   <span className={styles["receitas-recorrencia-proximo"]}>
                     {rec.ativa
                       ? proximo
-                        ? `Próximo lançamento: ${formatarData(proximo)}`
-                        : "Ativa"
-                      : "Pausada"}
+                        ? t("recorrencia.proximo", { data: formatarData(proximo) })
+                        : t("recorrencia.ativa")
+                      : t("recorrencia.pausada")}
                   </span>
                 </div>
 
@@ -367,10 +374,13 @@ export default function ModalRecorrencias({
                     type="button"
                     role="switch"
                     aria-checked={rec.ativa}
-                    aria-label={`Recorrência ${rec.descricao}: ${
-                      rec.ativa ? "ativa" : "pausada"
-                    }`}
-                    title={rec.ativa ? "Pausar" : "Reativar"}
+                    aria-label={t("recorrencia.switchAria", {
+                      descricao: rec.descricao,
+                      estado: rec.ativa
+                        ? t("recorrencia.estadoAtiva")
+                        : t("recorrencia.estadoPausada"),
+                    })}
+                    title={rec.ativa ? t("recorrencia.pausar") : t("recorrencia.reativar")}
                     className={styles["receitas-switch"]}
                     disabled={ocupadoId === rec.id}
                     onClick={() =>
@@ -387,8 +397,8 @@ export default function ModalRecorrencias({
                       setErro("");
                       setEditandoId(rec.id);
                     }}
-                    aria-label={`Editar recorrência ${rec.descricao}`}
-                    title="Editar"
+                    aria-label={t("recorrencia.editarAria", { descricao: rec.descricao })}
+                    title={t("comum.editar")}
                   >
                     <Pencil size={16} aria-hidden="true" />
                   </button>
@@ -398,8 +408,8 @@ export default function ModalRecorrencias({
                     className={`${styles["receitas-botao-icone"]} ${styles["receitas-botao-excluir"]}`}
                     onClick={() => excluir(rec)}
                     disabled={ocupadoId === rec.id}
-                    aria-label={`Excluir recorrência ${rec.descricao}`}
-                    title="Excluir"
+                    aria-label={t("recorrencia.excluirAria", { descricao: rec.descricao })}
+                    title={t("comum.excluir")}
                   >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>

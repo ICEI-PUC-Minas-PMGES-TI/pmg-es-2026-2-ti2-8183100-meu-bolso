@@ -6,12 +6,13 @@
 // ou parcelada). Nada é escrito em gastos/carteiras.
 // ============================================================
 
-// Formata em reais no padrão brasileiro: 2450 -> "R$ 2.450,00"
+import { formatadorNumero } from "../../utils/localizacao";
+
+// Formata em reais, seguindo o idioma atual: 2450 -> "R$ 2.450,00" (pt-BR)
 export function formatarMoeda(valor) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(Number(valor) || 0);
+  return formatadorNumero({ style: "currency", currency: "BRL" }).format(
+    Number(valor) || 0,
+  );
 }
 
 // Converte o texto digitado em número ("1.234,56" -> 1234.56).
@@ -30,28 +31,29 @@ export function converterValor(texto) {
 }
 
 // Valida os campos do formulário. Retorna um objeto de erros por campo
-// (vazio quando tudo válido).
+// (vazio quando tudo válido). Os valores são CHAVES de tradução: a tela
+// traduz com t() ao exibir.
 export function validar({ valor, forma, parcelas, juros }) {
   const erros = {};
 
   const valorNum = converterValor(valor);
   if (valor === "" || valor === undefined) {
-    erros.valor = "Informe o valor da compra.";
+    erros.valor = "simulacao.erroValor";
   } else if (!Number.isFinite(valorNum) || valorNum <= 0) {
-    erros.valor = "O valor deve ser maior que zero.";
+    erros.valor = "simulacao.erroValorZero";
   }
 
   if (forma === "parcelado") {
     const n = Number(parcelas);
     if (!Number.isInteger(n) || n < 2) {
-      erros.parcelas = "Informe o número de parcelas (mínimo 2).";
+      erros.parcelas = "simulacao.erroParcelas";
     }
 
     // A taxa de juros é opcional (0 = sem juros), mas não pode ser negativa.
     const taxa = converterValor(juros);
     if (juros !== "" && juros !== undefined) {
       if (!Number.isFinite(taxa) || taxa < 0) {
-        erros.juros = "A taxa de juros não pode ser negativa.";
+        erros.juros = "simulacao.erroJuros";
       }
     }
   }

@@ -1,6 +1,7 @@
 // Denominações de dinheiro em espécie (notas e moedas).
 // Os cálculos usam centavos inteiros para evitar erro de ponto flutuante.
-
+import i18n from "../i18n";
+import { formatadorNumero } from "../utils/localizacao";
 // Da maior para a menor. `chave` é a usada no objeto de contagem.
 export const DENOMINACOES = [
   { chave: "200", centavos: 20000, tipo: "nota" },
@@ -78,8 +79,8 @@ export function resumoContagem(contagem = {}) {
 export function textoResumo(contagem = {}) {
   const { notas, moedas } = resumoContagem(contagem);
   const partes = [];
-  if (notas > 0) partes.push(`${notas} ${notas === 1 ? "nota" : "notas"}`);
-  if (moedas > 0) partes.push(`${moedas} ${moedas === 1 ? "moeda" : "moedas"}`);
+  if (notas > 0) partes.push(i18n.t("carteirasCedulas.notas", { count: notas }));
+  if (moedas > 0) partes.push(i18n.t("carteirasCedulas.moedas", { count: moedas }));
   return partes.join(" · ");
 }
 
@@ -88,7 +89,7 @@ export function rotuloDenominacao(chave) {
   const n = Number(chave);
   const texto = Number.isInteger(n)
     ? String(n)
-    : n.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+    : formatadorNumero({ minimumFractionDigits: 2 }).format(n);
   return `R$${texto}`;
 }
 
