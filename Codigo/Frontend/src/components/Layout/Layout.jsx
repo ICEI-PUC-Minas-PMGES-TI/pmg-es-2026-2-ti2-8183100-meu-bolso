@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 
 import Header from "../Header/Header";
+import TutorialProvider from "../Tutorial/TutorialProvider";
 
 import styles from "./Layout.module.css";
 
@@ -12,13 +13,15 @@ function Layout() {
     : styles["app-main"];
 
   return (
-    <div className={styles["app-layout"]}>
-      <Header />
+    <TutorialProvider>
+      <div className={styles["app-layout"]}>
+        <Header />
 
-      <main className={main}>
-        <Outlet />
-      </main>
-    </div>
+        <main className={main}>
+          <Outlet />
+        </main>
+      </div>
+    </TutorialProvider>
   );
 }
 

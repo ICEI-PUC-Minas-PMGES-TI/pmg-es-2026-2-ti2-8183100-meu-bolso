@@ -1,0 +1,275 @@
+/* ========================================
+   TUTORIAL / ONBOARDING
+   Tour de boas-vindas (modal) + dica por tela (card)
+======================================== */
+
+/* ---------- Tour de boas-vindas (modal sequencial) ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cor-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaco-4);
+  z-index: 300;
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--cor-superficie);
+  border-radius: var(--radius-grande);
+  box-shadow: var(--sombra-card);
+  padding: var(--espaco-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--espaco-3);
+  animation: tutorialEntra 0.28s ease;
+}
+
+@keyframes tutorialEntra {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.botaoFechar {
+  position: absolute;
+  top: var(--espaco-3);
+  right: var(--espaco-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pequeno);
+  color: var(--cor-texto-medio);
+  cursor: pointer;
+}
+
+.botaoFechar:hover {
+  background-color: var(--cor-superficie-realce);
+}
+
+.icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--verde-claro);
+  color: var(--verde-escuro);
+  margin-top: var(--espaco-2);
+}
+
+.titulo {
+  font-size: var(--titulo-sm);
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.texto {
+  font-size: var(--texto-sm);
+  color: var(--cor-texto-medio);
+  line-height: 1.6;
+}
+
+.pontos {
+  display: flex;
+  gap: 6px;
+  margin: var(--espaco-2) 0;
+}
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--cor-borda-forte);
+  transition: background-color var(--transicao-rapida);
+}
+
+.pontoAtivo {
+  background-color: var(--verde-principal);
+}
+
+.acoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--espaco-3);
+  margin-top: var(--espaco-2);
+}
+
+.acoesDireita {
+  display: flex;
+  gap: var(--espaco-2);
+}
+
+.btnTexto,
+.btnSecundario,
+.btnPrimario {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pequeno);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnTexto {
+  background: transparent;
+  border: none;
+  color: var(--cor-texto-secundario);
+}
+
+.btnTexto:hover {
+  color: var(--cor-texto-principal);
+}
+
+.btnSecundario {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto-principal);
+  border: 1px solid var(--cor-borda-forte);
+}
+
+.btnSecundario:hover {
+  background-color: var(--cor-superficie-suave);
+}
+
+.btnPrimario {
+  background-color: var(--cor-superficie-inversa);
+  color: var(--cor-texto-inverso);
+  border: 1px solid transparent;
+}
+
+.btnPrimario:hover {
+  background-color: var(--verde-escuro);
+}
+
+/* ---------- Dica por tela (card no canto) ---------- */
+.dica {
+  position: fixed;
+  right: var(--espaco-5);
+  bottom: var(--espaco-5);
+  z-index: 250;
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco-3);
+  width: min(360px, calc(100vw - var(--espaco-6)));
+  padding: var(--espaco-4);
+
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--verde-principal);
+  border-radius: var(--radius-medio);
+  box-shadow: var(--sombra-card);
+
+  animation: dicaEntra 0.3s ease;
+}
+
+@keyframes dicaEntra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dicaIcone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: var(--verde-claro);
+  color: var(--verde-escuro);
+}
+
+.dicaCorpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  min-width: 0;
+}
+
+.dicaTitulo {
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.dicaTexto {
+  font-size: var(--texto-xs);
+  color: var(--cor-texto-medio);
+  line-height: 1.5;
+}
+
+.dicaBotao {
+  align-self: flex-start;
+  margin-top: var(--espaco-2);
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--radius-pequeno);
+  background-color: var(--verde-principal);
+  color: #fff;
+  font-size: var(--texto-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dicaBotao:hover {
+  background-color: var(--verde-escuro);
+}
+
+.dicaFechar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pequeno);
+  color: var(--cor-texto-secundario);
+  cursor: pointer;
+}
+
+.dicaFechar:hover {
+  background-color: var(--cor-superficie-realce);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .dica {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .dica {
+    right: var(--espaco-3);
+    left: var(--espaco-3);
+    bottom: var(--espaco-3);
+    width: auto;
+  }
+}

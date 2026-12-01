@@ -73,6 +73,7 @@ export default {
     editarPerfil: "Editar perfil",
     resumoEmail: "Resumo por e-mail",
     meuPomar: "Meu pomar",
+    reverTutorial: "Rever tutorial",
     sair: "Sair",
     temaClaro: "Tema claro",
     temaEscuro: "Tema escuro",
@@ -657,6 +658,84 @@ export default {
     reservaSemMinimo: "{{atual}} guardados · defina um mínimo na reserva",
     minimoReserva: "Reserva de emergência",
     trofeu: "Conquista",
+  },
+
+  tutorial: {
+    pular: "Pular",
+    proximo: "Próximo",
+    anterior: "Anterior",
+    comecar: "Começar",
+    entendi: "Entendi",
+    boasVindas: {
+      rotulo: "Boas-vindas ao Meu Bolso",
+      intro: {
+        titulo: "Bem-vindo ao Meu Bolso! 💰",
+        texto:
+          "Vamos te mostrar rapidinho o que dá para fazer por aqui. É só um minuto — você pode pular quando quiser.",
+      },
+      visaoGeral: {
+        titulo: "Visão geral",
+        texto:
+          "Na tela inicial você acompanha seus saldos, a evolução dos gastos e da renda, seus cartões e a árvore das suas metas.",
+      },
+      movimentacoes: {
+        titulo: "Movimentações",
+        texto:
+          "Registre gastos e receitas, organize por categoria e acompanhe entradas, saídas e o saldo do mês.",
+      },
+      metas: {
+        titulo: "Metas e reserva",
+        texto:
+          "Crie objetivos com valor-alvo e prazo, monte sua reserva de emergência e veja cada meta virar uma árvore no Pomar.",
+      },
+      assistente: {
+        titulo: "Assistente e WhatsApp",
+        texto:
+          "Tire dúvidas com o assistente, simule compras e registre gastos direto pelo WhatsApp. Pronto para começar?",
+      },
+    },
+    telas: {
+      dashboard: {
+        titulo: "Sua Visão geral",
+        texto:
+          "Aqui ficam seus saldos, a evolução financeira, seus cartões em destaque e a árvore da meta escolhida.",
+      },
+      movimentacoes: {
+        titulo: "Suas movimentações",
+        texto:
+          "Use “Nova movimentação” para lançar um gasto ou receita. Filtre por categoria, carteira e período, e veja os cards de Entradas, Saídas e Saldo.",
+      },
+      carteiras: {
+        titulo: "Suas carteiras",
+        texto:
+          "Cadastre contas, cartões e dinheiro em espécie. O saldo de cada conta se ajusta sozinho conforme seus lançamentos.",
+      },
+      metas: {
+        titulo: "Suas metas",
+        texto:
+          "Crie metas com prioridade e prazo, deposite ou retire dinheiro e configure sua reserva de emergência. Ao concluir, a meta vira uma conquista.",
+      },
+      pomar: {
+        titulo: "Seu Pomar",
+        texto:
+          "Cada meta é uma árvore que cresce com o seu progresso. As metas concluídas viram conquistas que ficam guardadas aqui.",
+      },
+      simulador: {
+        titulo: "Simulador",
+        texto:
+          "Teste uma compra ou decisão antes de agir e veja o impacto no seu orçamento, sem risco nenhum.",
+      },
+      assistente: {
+        titulo: "Assistente",
+        texto:
+          "Faça perguntas prontas sobre seus gastos e metas ou converse com o Jarvis. As orientações são educativas, não substituem um profissional.",
+      },
+      whatsapp: {
+        titulo: "Bot do WhatsApp",
+        texto:
+          "Registre gastos, receitas e movimente metas conversando com o bot. Use o mesmo telefone do seu perfil.",
+      },
+    },
   },
 
   resumoCancelar: {

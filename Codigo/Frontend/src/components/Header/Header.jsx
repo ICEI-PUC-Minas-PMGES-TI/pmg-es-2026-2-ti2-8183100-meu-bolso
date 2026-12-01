@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, UserPen, LogOut, Menu, X, Moon, Sun, Tags, Mail, Trees } from "lucide-react";
+import { ChevronDown, UserPen, LogOut, Menu, X, Moon, Sun, Tags, Mail, Trees, GraduationCap } from "lucide-react";
 import logo from "/images/Logo_meu_bolso_clean.png";
 import styles from "./Header.module.css";
 import { obterUsuario, sair } from "../../service/Api";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
 import AvatarUsuario from "../AvatarUsuario/AvatarUsuario";
 import LanguageSwitcher from "../LanguageSwitcher/LanguageSwitcher";
+import { useTutorial } from "../Tutorial/tutorialContext";
 import useTema from "../../hooks/useTema";
 
 // Itens de navegação do topo. `chave` aponta para a tradução em nav.*
@@ -26,6 +27,7 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
+  const { reiniciar: reiniciarTutorial } = useTutorial();
 
   // Dados do usuário logado. Mantidos em estado para refletir edições de
   // perfil na hora (o Header lê do localStorage, que muda ao salvar).
@@ -150,6 +152,13 @@ function Header() {
     setMenuAberto(false);
     setMenuFechando(false);
     navigate("/pomar");
+  }
+
+  function handleTutorial() {
+    setMenuAberto(false);
+    setMenuFechando(false);
+    navigate("/dashboard"); // o tour começa na Visão geral
+    reiniciarTutorial();
   }
 
   return (
@@ -300,6 +309,16 @@ function Header() {
               >
                 <Trees size={18} aria-hidden="true" />
                 {t("header.meuPomar")}
+              </button>
+
+              <button
+                type="button"
+                className={styles.menuItem}
+                role="menuitem"
+                onClick={handleTutorial}
+              >
+                <GraduationCap size={18} aria-hidden="true" />
+                {t("header.reverTutorial")}
               </button>
 
               <button

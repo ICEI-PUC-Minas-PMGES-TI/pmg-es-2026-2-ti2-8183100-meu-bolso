@@ -73,6 +73,7 @@ export default {
     editarPerfil: "Edit profile",
     resumoEmail: "Email summary",
     meuPomar: "My orchard",
+    reverTutorial: "Replay tutorial",
     sair: "Sign out",
     temaClaro: "Light theme",
     temaEscuro: "Dark theme",
@@ -658,6 +659,84 @@ export default {
     reservaSemMinimo: "{{atual}} saved · set a minimum for the reserve",
     minimoReserva: "Emergency reserve",
     trofeu: "Achievement",
+  },
+
+  tutorial: {
+    pular: "Skip",
+    proximo: "Next",
+    anterior: "Back",
+    comecar: "Get started",
+    entendi: "Got it",
+    boasVindas: {
+      rotulo: "Welcome to Meu Bolso",
+      intro: {
+        titulo: "Welcome to Meu Bolso! 💰",
+        texto:
+          "Let's quickly show what you can do here. It takes a minute — you can skip anytime.",
+      },
+      visaoGeral: {
+        titulo: "Overview",
+        texto:
+          "On the home screen you track your balances, how your spending and income evolve, your cards and the tree of your goals.",
+      },
+      movimentacoes: {
+        titulo: "Transactions",
+        texto:
+          "Record expenses and income, organize them by category and follow money in, money out and the month's balance.",
+      },
+      metas: {
+        titulo: "Goals and reserve",
+        texto:
+          "Create goals with a target and deadline, build your emergency reserve and watch each goal become a tree in the Orchard.",
+      },
+      assistente: {
+        titulo: "Assistant and WhatsApp",
+        texto:
+          "Ask the assistant, simulate purchases and record expenses right from WhatsApp. Ready to start?",
+      },
+    },
+    telas: {
+      dashboard: {
+        titulo: "Your Overview",
+        texto:
+          "Here are your balances, your financial evolution, your highlighted cards and the tree of the chosen goal.",
+      },
+      movimentacoes: {
+        titulo: "Your transactions",
+        texto:
+          "Use “New transaction” to add an expense or income. Filter by category, wallet and period, and see the Income, Expenses and Balance cards.",
+      },
+      carteiras: {
+        titulo: "Your wallets",
+        texto:
+          "Add accounts, cards and cash. Each account's balance updates on its own as you record transactions.",
+      },
+      metas: {
+        titulo: "Your goals",
+        texto:
+          "Create goals with priority and deadline, deposit or withdraw money and set up your emergency reserve. When completed, a goal becomes an achievement.",
+      },
+      pomar: {
+        titulo: "Your Orchard",
+        texto:
+          "Each goal is a tree that grows with your progress. Completed goals become achievements kept here.",
+      },
+      simulador: {
+        titulo: "Simulator",
+        texto:
+          "Test a purchase or decision before acting and see the impact on your budget, with no risk.",
+      },
+      assistente: {
+        titulo: "Assistant",
+        texto:
+          "Ask ready-made questions about your spending and goals or chat with Jarvis. The guidance is educational, not a substitute for a professional.",
+      },
+      whatsapp: {
+        titulo: "WhatsApp bot",
+        texto:
+          "Record expenses, income and move goals by chatting with the bot. Use the same phone number as in your profile.",
+      },
+    },
   },
 
   resumoCancelar: {
