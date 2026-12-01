@@ -11,9 +11,16 @@ export function formatarReal(numero) {
   });
 }
 
-// Rótulo do eixo Y: 0 -> "R$ 0" | 1000 -> "R$ 1 mil"
+// Rótulo do eixo Y em milhares: 0 -> "R$ 0" | 1000 -> "R$ 1 mil" |
+// 7500 -> "R$ 7,5 mil" | 2085 -> "R$ 2,1 mil". Arredonda para no máximo 1 casa
+// decimal e usa o separador pt-BR (vírgula), para marcas que não caem em
+// milhares redondos (ex.: teto/4 no gráfico de investimento).
 export function formatarEixo(numero) {
-  return numero === 0 ? "R$ 0" : `R$ ${numero / 1000} mil`;
+  if (numero === 0) return "R$ 0";
+  const milhares = (numero / 1000).toLocaleString("pt-BR", {
+    maximumFractionDigits: 1,
+  });
+  return `R$ ${milhares} mil`;
 }
 
 // Gera um "d" de <path> para um retângulo com cantos arredondados só
