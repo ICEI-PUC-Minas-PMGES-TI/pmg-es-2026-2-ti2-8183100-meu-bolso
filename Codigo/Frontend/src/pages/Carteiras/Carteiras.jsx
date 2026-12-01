@@ -470,6 +470,7 @@ function Carteiras() {
           titulo={t("carteiras.dinheiro")}
           icone={Coins}
           vazio={t("carteiras.nenhumDinheiro")}
+          className={styles.secaoDinheiro}
         >
           {dinheiroEReservas
             .filter((item) => item.tipo === "dinheiro")
