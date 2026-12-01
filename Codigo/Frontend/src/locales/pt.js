@@ -689,9 +689,14 @@ export default {
           "Crie objetivos com valor-alvo e prazo, monte sua reserva de emergência e veja cada meta virar uma árvore no Pomar.",
       },
       assistente: {
-        titulo: "Assistente e WhatsApp",
+        titulo: "Assistente",
         texto:
-          "Tire dúvidas com o assistente, simule compras e registre gastos direto pelo WhatsApp. Pronto para começar?",
+          "Tire dúvidas sobre suas finanças e tenha um controle mais personalizado: pergunte ao Jarvis sobre seus gastos, metas e orçamento, e receba orientações educativas.",
+      },
+      whatsapp: {
+        titulo: "WhatsApp",
+        texto:
+          "Para o dia a dia, lance gastos e receitas de forma rápida e prática conversando com o bot no WhatsApp — sem abrir o site. Pronto para começar?",
       },
     },
     telas: {

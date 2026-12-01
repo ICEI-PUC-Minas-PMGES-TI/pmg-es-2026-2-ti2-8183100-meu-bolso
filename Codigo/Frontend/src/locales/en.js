@@ -690,9 +690,14 @@ export default {
           "Create goals with a target and deadline, build your emergency reserve and watch each goal become a tree in the Orchard.",
       },
       assistente: {
-        titulo: "Assistant and WhatsApp",
+        titulo: "Assistant",
         texto:
-          "Ask the assistant, simulate purchases and record expenses right from WhatsApp. Ready to start?",
+          "Clear up doubts about your finances and get more personalized control: ask Jarvis about your spending, goals and budget, and get educational guidance.",
+      },
+      whatsapp: {
+        titulo: "WhatsApp",
+        texto:
+          "For everyday use, record expenses and income quickly by chatting with the bot on WhatsApp — without opening the site. Ready to start?",
       },
     },
     telas: {
